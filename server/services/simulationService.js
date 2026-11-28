@@ -7,6 +7,8 @@ const WaterBody = require('../models/WaterBody')
 const Device = require('../models/Device')
 const { ingestTelemetry, validateTelemetry } = require('./telemetryIngestion')
 
+const { applySampleResult } = require('./simulationOutcome')
+
 const timers = new Map()
 const inFlight = new Map()
 const fields = ['temperature', 'pH', 'tds']
@@ -122,20 +124,6 @@ function matchesConfiguredLimits(session, body, sample, index) {
     if (session.scenario === 'normal' && !(sample[field] >= limit.min && sample[field] <= limit.max)) return false
   }
   return true
-}
-
-// Rejected invalid-scenario samples are expected; persistence failures never become completed.
-function applySampleResult(session, result, now) {
-  if (result.ok) session.samplesGenerated += 1
-  else if (!(session.scenario === 'invalid' && Array.isArray(result.validationErrors) && result.validationErrors.length > 0)) {
-    session.status = 'interrupted'
-    session.lastError = 'Sample could not be stored'
-    session.stoppedAt = now
-  }
-  if (session.status === 'stopping' || (session.status === 'running' && session.samplesAttempted >= session.sampleCount)) {
-    session.status = session.status === 'stopping' ? 'stopped' : 'completed'
-    session.stoppedAt = now
-  }
 }
 
 async function tick(sessionId) {
@@ -287,4 +275,4 @@ async function interruptRunningSessions() {
   }
 }
 
-module.exports = { WATER_LEVEL_MODES, startSimulation, stopSimulation, deleteSimulation, interruptRunningSessions, generateSample: sampleFor, applySampleResult }
+module.exports = { WATER_LEVEL_MODES, startSimulation, stopSimulation, deleteSimulation, interruptRunningSessions, generateSample: sampleFor }
