@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizeWaterLevel, waterLevelLabel, waterLevelPosition, waterLevelTick, buildWaterLevelHistory, countWaterLevelSamples } from '../src/utils/waterLevel.js'
+import { normalizeWaterLevel, waterLevelLabel, waterLevelPosition, waterLevelTick, buildWaterLevelHistory, countWaterLevelSamples, readingTimestamp, waterLevelTimeDomain } from '../src/utils/waterLevel.js'
 
 test('water level labels distinguish all states and defensively handle legacy values', () => {
   for (const state of ['normal', 'low', 'unknown']) assert.equal(normalizeWaterLevel(state), state)
@@ -38,4 +38,16 @@ test('empty and legacy-only history do not manufacture a normal state', () => {
   assert.deepEqual(buildWaterLevelHistory([]), [])
   assert.deepEqual(countWaterLevelSamples([]), { normal: 0, low: 0, unknown: 0 })
   assert.deepEqual(countWaterLevelSamples(buildWaterLevelHistory([{ timestamp: 1 }, { timestamp: 2, waterLevel: null }])), { normal: 0, low: 0, unknown: 2 })
+})
+
+test('missing or invalid reading timestamps never manufacture a 1970 observation', () => {
+  for (const value of [null,undefined,'','invalid']) assert.ok(Number.isNaN(readingTimestamp(value)))
+  assert.equal(readingTimestamp('1970-01-01T00:00:00Z'),0)
+  assert.equal(readingTimestamp(0),0)
+})
+test('coincident categorical observations get a non-degenerate time domain', () => {
+  assert.deepEqual(waterLevelTimeDomain([]),[0,1])
+  assert.deepEqual(waterLevelTimeDomain([{timestamp:5000}]),[4000,6000])
+  assert.deepEqual(waterLevelTimeDomain([{timestamp:5000},{timestamp:5000}]),[4000,6000])
+  assert.deepEqual(waterLevelTimeDomain([{timestamp:5000},{timestamp:6000}]),[5000,6000])
 })
