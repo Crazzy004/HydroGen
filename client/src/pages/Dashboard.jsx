@@ -12,6 +12,7 @@ import {
 import api from '../services/api'
 import SimulationPanel from '../components/SimulationPanel'
 import { WaterLevelCard, WaterLevelHistory } from '../components/WaterLevelStatus'
+import { readingTimestamp } from '../utils/waterLevel'
 import { getReferenceLabel, getReferenceStatus } from '../config/parameterReferences'
 
 const PAGE_LIMIT = 100
@@ -31,7 +32,7 @@ function localDateValue(date) {
 }
 
 function formatTimestamp(value) {
-  const date = new Date(value)
+  const date = new Date(readingTimestamp(value))
   if (!Number.isFinite(date.getTime())) return 'Timestamp unavailable'
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
 }
@@ -105,6 +106,7 @@ function MetricCard({ parameter, reading, readings }) {
 }
 
 function formatChartTime(value) {
+  if (!Number.isFinite(value)) return '—'
   return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(value)
 }
 
@@ -335,9 +337,10 @@ function Dashboard() {
   const readings = resultMatchesQuery ? historyResult.readings : EMPTY_READINGS
   const readingError = resultMatchesQuery ? historyResult.error : ''
   const readingsLoading = Boolean(selectedWaterBodyId && selectedWaterBody && !directoryLoading && dateRange && !customRangeInvalid && !resultMatchesQuery)
-  const chartData = useMemo(() => [...readings]
-    .sort((first, second) => new Date(first.recordedAt) - new Date(second.recordedAt))
-    .map((reading) => ({ ...reading, timestamp: new Date(reading.recordedAt).getTime() })), [readings])
+  const chartData = useMemo(() => readings
+    .map(reading => ({ ...reading, timestamp: readingTimestamp(reading.recordedAt) }))
+    .filter(reading => Number.isFinite(reading.timestamp))
+    .sort((first, second) => first.timestamp - second.timestamp), [readings])
 
   function handleWaterBodyChange(event) {
     const id = event.target.value
@@ -453,7 +456,7 @@ function Dashboard() {
               </>
             )}
           </section>
-          <SimulationPanel waterBodyId={selectedWaterBodyId} />
+          <SimulationPanel key={selectedWaterBodyId} waterBodyId={selectedWaterBodyId} />
         </>
       )}
     </section>
