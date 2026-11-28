@@ -32,6 +32,7 @@ async function receiveTelemetry(req, res) {
       temperature: reading.temperature,
       pH: reading.pH,
       tds: reading.tds,
+      waterLevel: reading.waterLevel
     }
   })
 }

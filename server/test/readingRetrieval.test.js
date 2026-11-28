@@ -143,7 +143,7 @@ test('authenticated user retrieves own water body readings with pagination metad
     { dataSource: { $exists: false } }
   ]
 })
-  assert.equal(inspect().selectedFields, 'deviceId waterBodyId temperature tds pH recordedAt dataSource simulationSessionId')
+  assert.equal(inspect().selectedFields, 'deviceId waterBodyId temperature tds pH waterLevel recordedAt dataSource simulationSessionId')
 })
 
 test('real source filter includes legacy readings without source metadata', async (t) => {
@@ -160,9 +160,9 @@ test('real source filter includes legacy readings without source metadata', asyn
 
 test('default real-reading filter excludes simulated records but includes real and source-less legacy records', async (t) => {
   const records = [
-    makeReading(1, { dataSource: 'real' }),
+    makeReading(1, { dataSource: 'real', waterLevel: 'normal' }),
     makeReading(2),
-    makeReading(3, { dataSource: 'simulation' }),
+    makeReading(3, { dataSource: 'simulation', waterLevel: 'low' }),
     makeReading(4, { dataSource: undefined })
   ]
   const inspect = mockDatabase(t, { records })
@@ -172,6 +172,7 @@ test('default real-reading filter excludes simulated records but includes real a
   assert.equal(response.status, 200)
   assert.equal(response.body.total, 2)
   assert.deepEqual(response.body.readings.map((reading) => reading._id), ['reading-2', 'reading-1'])
+  assert.deepEqual(response.body.readings.map((reading) => reading.waterLevel), ['unknown', 'normal'])
   assert.deepEqual(inspect().readingFilter.$or, [
     { dataSource: 'real' },
     { dataSource: { $exists: false } }
@@ -180,9 +181,9 @@ test('default real-reading filter excludes simulated records but includes real a
 
 test('simulation source filter excludes real and source-less legacy records', async (t) => {
   const records = [
-    makeReading(1, { dataSource: 'real' }),
-    makeReading(2),
-    makeReading(3, { dataSource: 'simulation' }),
+    makeReading(1, { dataSource: 'real', waterLevel: 'low' }),
+    makeReading(2, { waterLevel: 'normal' }),
+    makeReading(3, { dataSource: 'simulation', waterLevel: 'unknown' }),
     makeReading(4, { dataSource: undefined })
   ]
   mockDatabase(t, { records })
@@ -192,6 +193,34 @@ test('simulation source filter excludes real and source-less legacy records', as
   assert.equal(response.status, 200)
   assert.equal(response.body.total, 1)
   assert.deepEqual(response.body.readings.map((reading) => reading._id), ['reading-3'])
+  assert.equal(response.body.readings[0].waterLevel, 'unknown')
+})
+
+test('reading retrieval preserves allowed water levels and normalizes legacy values', async (t) => {
+  const records = [
+    makeReading(1, { waterLevel: 'normal' }),
+    makeReading(2, { waterLevel: 'low' }),
+    makeReading(3, { waterLevel: 'unknown' }),
+    makeReading(4),
+    makeReading(5, { waterLevel: null }),
+    makeReading(6, { waterLevel: 'unsupported' })
+  ]
+  mockDatabase(t, { records })
+  const baseUrl = await startServer(t)
+  const response = await getJson(baseUrl, `waterBodyId=${WATER_BODY_ID}`)
+
+  assert.equal(response.status, 200)
+  assert.deepEqual(
+    response.body.readings.map(({ _id, waterLevel }) => [_id, waterLevel]),
+    [
+      ['reading-6', 'unknown'],
+      ['reading-5', 'unknown'],
+      ['reading-4', 'unknown'],
+      ['reading-3', 'unknown'],
+      ['reading-2', 'low'],
+      ['reading-1', 'normal']
+    ]
+  )
 })
 
 test('legacy salinity records remain retrievable without mapping salinity to TDS', async (t) => {
@@ -215,7 +244,7 @@ test('legacy salinity records remain retrievable without mapping salinity to TDS
     { dataSource: 'real' },
     { dataSource: { $exists: false } }
   ])
-  assert.equal(inspect().selectedFields, 'deviceId waterBodyId temperature tds pH recordedAt dataSource simulationSessionId')
+  assert.equal(inspect().selectedFields, 'deviceId waterBodyId temperature tds pH waterLevel recordedAt dataSource simulationSessionId')
 })
 
 test('user cannot retrieve readings for a water body they do not own', async (t) => {

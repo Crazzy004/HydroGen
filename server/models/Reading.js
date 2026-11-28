@@ -34,6 +34,13 @@ const readingSchema = new mongoose.Schema(
       required: true
     },
 
+    // normal: at or above the float threshold; low: below it; unknown: unavailable.
+    waterLevel: {
+      type: String,
+      enum: ['normal', 'low', 'unknown'],
+      default: 'unknown'
+    },
+
     recordedAt: {
       type: Date,
       default: Date.now,

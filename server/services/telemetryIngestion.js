@@ -6,6 +6,7 @@ const WaterBody = require('../models/WaterBody')
 const { PARAMETER_KEYS } = require('./monitoringLimits')
 
 const sensorFields = ['temperature', 'pH', 'tds']
+const waterLevelValues = new Set(['normal', 'low', 'unknown'])
 
 function validateTelemetry(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -26,7 +27,16 @@ function validateTelemetry(body) {
   if (typeof body.pH === 'number' && Number.isFinite(body.pH) && (body.pH < 0 || body.pH > 14)) {
     errors.push({ field: 'pH', message: 'must be between 0 and 14' })
   }
-  return { errors }
+
+  let waterLevel = 'unknown'
+  if (Object.prototype.hasOwnProperty.call(body, 'waterLevel')) {
+    if (typeof body.waterLevel !== 'string' || !waterLevelValues.has(body.waterLevel)) {
+      errors.push({ field: 'waterLevel', message: 'must be one of normal, low, or unknown' })
+    } else {
+      waterLevel = body.waterLevel
+    }
+  }
+  return { errors, waterLevel }
 }
 
 function withSession(query, session) {
@@ -211,13 +221,14 @@ async function evaluateAlerts(reading, context, session) {
   }
 }
 
-async function persistAndEvaluate(body, context, recordedAt, session) {
+async function persistAndEvaluate(body, context, recordedAt, session, waterLevel) {
   const document = {
     deviceId: context.device.deviceId,
     waterBodyId: context.waterBody._id,
     temperature: body.temperature,
     pH: body.pH,
     tds: body.tds,
+    waterLevel,
     recordedAt,
     dataSource: context.dataSource,
     simulationSessionId: context.simulationSessionId || null,
@@ -231,15 +242,17 @@ async function persistAndEvaluate(body, context, recordedAt, session) {
   return reading
 }
 
-async function executeAtomic(body, context, recordedAt) {
-  if (mongoose.connection.readyState !== 1) return persistAndEvaluate(body, context, recordedAt, null)
+async function executeAtomic(body, context, recordedAt, waterLevel) {
+  if (mongoose.connection.readyState !== 1) {
+    return persistAndEvaluate(body, context, recordedAt, null, waterLevel)
+  }
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const session = await mongoose.startSession()
     try {
       let reading
       await session.withTransaction(async () => {
-        reading = await persistAndEvaluate(body, context, recordedAt, session)
+        reading = await persistAndEvaluate(body, context, recordedAt, session, waterLevel)
       })
       return reading
     } catch (error) {
@@ -275,7 +288,7 @@ async function ingestTelemetry({ body, device, dataSource = 'real', simulationSe
 
   const recordedAt = new Date()
   try {
-    const reading = await executeAtomic(body, context, recordedAt)
+    const reading = await executeAtomic(body, context, recordedAt, validation.waterLevel)
     return { ok: true, reading }
   } catch (error) {
     console.error('Sensor telemetry persistence or alert evaluation failed')
