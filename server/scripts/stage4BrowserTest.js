@@ -28,6 +28,7 @@ async function start() {
   const client = new mongoose.mongo.MongoClient(target)
   try {
     await client.connect()
+    assert.equal(client.db().databaseName, name, 'Isolated URI default database mismatch')
     const db = client.db(name)
     assert.equal((await db.listCollections({}, {nameOnly:true}).toArray()).length,0)
     await db.collection(marker).insertOne({ kind:'stage4-browser', database:name, createdAt:new Date() })
@@ -44,6 +45,7 @@ async function seed(name) {
   const client = new mongoose.mongo.MongoClient(target)
   try {
     await client.connect()
+    assert.equal(client.db().databaseName, name, 'Isolated URI default database mismatch')
     const db = client.db(name)
     assert.ok(await db.collection(marker).findOne({kind:'stage4-browser',database:name}), 'Browser-test marker missing')
     const users = await db.collection('users').find({}, {projection:{_id:1}}).limit(2).toArray()
