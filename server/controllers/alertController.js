@@ -16,6 +16,7 @@ async function getAlerts(req, res) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 || (req.query.limit && !/^\d+$/.test(req.query.limit))) {
     return res.status(400).json({ success: false, message: 'limit must be between 1 and 100' })
   }
+  if (!Number.isSafeInteger((page - 1) * limit)) return res.status(400).json({ success: false, message: 'page is too large' })
   if (status && !STATUSES.includes(status)) return res.status(400).json({ success: false, message: 'Invalid alert status' })
   if (parameter && !PARAMETERS.includes(parameter)) return res.status(400).json({ success: false, message: 'Invalid parameter' })
   if (!SOURCES.includes(dataSource)) return res.status(400).json({ success: false, message: 'Invalid data source' })
@@ -44,7 +45,7 @@ async function getAlerts(req, res) {
     const [alerts, total] = await Promise.all([
       Alert.find(filter)
         .populate('waterBodyId', 'name location')
-        .sort({ triggeredAt: -1, createdAt: -1 })
+        .sort({ triggeredAt: -1, createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
         .lean(),
