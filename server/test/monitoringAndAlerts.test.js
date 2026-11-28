@@ -80,3 +80,29 @@ test('water level alert retrieval preserves categorical fields and source filter
   assert.equal('observedValue' in alert, false)
   assert.equal('thresholdSnapshot' in alert, false)
 })
+
+test('alert pagination uses deterministic ordering and exact offset with filters', async (t) => {
+  const owner = 'bbbbbbbbbbbbbbbbbbbbbbbb', body = 'aaaaaaaaaaaaaaaaaaaaaaaa'
+  const seen = {}
+  t.mock.method(WaterBody, 'find', () => ({select: async () => [{_id: body}]}))
+  t.mock.method(Alert, 'find', filter => {
+    seen.filter = filter
+    return { populate(){return this}, sort(value){seen.sort=value;return this}, skip(value){seen.skip=value;return this}, limit(value){seen.limit=value;return this}, lean:async()=>[] }
+  })
+  t.mock.method(Alert, 'countDocuments', async () => 21)
+  const res = { statusCode:200, status(code){this.statusCode=code;return this}, json(value){this.body=value;return this} }
+  await getAlerts({userId:owner,query:{page:'2',limit:'20',parameter:'waterLevel',dataSource:'simulation',waterBodyId:body,status:'resolved'}},res)
+  assert.equal(res.statusCode,200)
+  assert.equal(seen.skip,20); assert.equal(seen.limit,20)
+  assert.deepEqual(seen.sort,{triggeredAt:-1,createdAt:-1,_id:-1})
+  assert.equal(seen.filter.waterBodyId,body); assert.equal(seen.filter.parameter,'waterLevel')
+  assert.equal(seen.filter.dataSource,'simulation'); assert.equal(seen.filter.status,'resolved')
+  assert.equal(res.body.total,21); assert.equal(res.body.totalPages,2)
+})
+test('alert retrieval rejects unsafe pagination offset before database access', async (t) => {
+  t.mock.method(WaterBody, 'find', () => { throw new Error('must not query') })
+  const res = {statusCode:200,status(code){this.statusCode=code;return this},json(value){this.body=value;return this}}
+  await getAlerts({userId:'bbbbbbbbbbbbbbbbbbbbbbbb',query:{page:String(Number.MAX_SAFE_INTEGER),limit:'100'}},res)
+  assert.equal(res.statusCode,400)
+  assert.equal(res.body.message,'page is too large')
+})
