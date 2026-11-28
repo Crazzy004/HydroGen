@@ -215,10 +215,62 @@ async function evaluateParameter(reading, context, parameter, session) {
   await state.save(session ? { session } : undefined)
 }
 
+// Categorical switch alerts share the transaction and state reservation, but
+// never consult numerical monitoring configuration or its version.
+async function evaluateWaterLevel(reading, context, session) {
+  const scope = scopeFor(context, 'waterLevel')
+  const state = await reserveEvaluation(scope, reading.recordedAt, session)
+  if (!state || reading.waterLevel === 'unknown') return
+
+  const activeAlert = await withSession(Alert.findOne({
+    ...scope, status: 'active', violationDirection: 'low_water'
+  }), session)
+  const options = session ? { session } : {}
+  if (reading.waterLevel === 'normal') {
+    if (activeAlert) {
+      await Alert.updateOne(
+        { ...scope, _id: activeAlert._id, status: 'active' },
+        { $set: { status: 'resolved', resolvedAt: reading.recordedAt, resolutionReason: 'water_level_normal' } },
+        options
+      )
+    }
+    if (state.activeAlertId) {
+      state.activeAlertId = null
+      await state.save(session ? { session } : undefined)
+    }
+    return
+  }
+
+  if (reading.waterLevel !== 'low') return
+  if (activeAlert) {
+    await Alert.updateOne(
+      { ...scope, _id: activeAlert._id, status: 'active' },
+      { $set: { deviceId: reading.deviceId, observedState: 'low', lastObservedAt: reading.recordedAt } },
+      options
+    )
+    state.activeAlertId = activeAlert._id
+  } else {
+    const alert = new Alert({
+      ...scope,
+      deviceId: reading.deviceId,
+      observedState: 'low',
+      violationDirection: 'low_water',
+      triggeredAt: reading.recordedAt,
+      lastObservedAt: reading.recordedAt,
+      status: 'active',
+      message: 'Water level is below the float switch threshold'
+    })
+    await alert.save(session ? { session } : undefined)
+    state.activeAlertId = alert._id
+  }
+  await state.save(session ? { session } : undefined)
+}
+
 async function evaluateAlerts(reading, context, session) {
   for (const parameter of PARAMETER_KEYS) {
     await evaluateParameter(reading, context, parameter, session)
   }
+  await evaluateWaterLevel(reading, context, session)
 }
 
 async function persistAndEvaluate(body, context, recordedAt, session, waterLevel) {
