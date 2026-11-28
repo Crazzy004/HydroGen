@@ -7,15 +7,16 @@ const AlertEvaluationState = require('../models/AlertEvaluationState')
 const { deleteSimulation, startSimulation } = require('../services/simulationService')
 const { generateSample } = require('../services/simulationService')
 const { validateTelemetry } = require('../services/telemetryIngestion')
+const { createSimulation } = require('../controllers/simulationController')
 
 const configuredBody = {
   monitoringLimits: {
     temperature: { enabled: true, min: 10, max: 30 },
     pH: { enabled: true, min: 6, max: 8 },
-    salinity: { enabled: true, min: 2, max: 4 }
+    tds: { enabled: true, min: 200, max: 500 }
   }
 }
-const seeds = { temperature: 20, pH: 7, salinity: 3 }
+const seeds = { temperature: 20, pH: 7, tds: 350 }
 
 test('simulation readings vary deterministically from the session baseline', () => {
   const session = { _id: 'session-alpha', scenario: 'normal', sampleCount: 8, seedValues: seeds }
@@ -69,7 +70,7 @@ test('unconfigured parameters fluctuate around seeds and session IDs produce ind
   const first = { _id: 'session-alpha', scenario: 'normal', sampleCount: 5, seedValues: seeds }
   const second = { _id: 'session-beta', scenario: 'normal', sampleCount: 5, seedValues: seeds }
   const samples = Array.from({ length: 5 }, (_, index) => generateSample(first, body, index))
-  for (const field of ['temperature', 'salinity']) {
+  for (const field of ['temperature', 'tds']) {
     assert.equal(new Set(samples.map((sample) => sample[field])).size, 5)
     assert.ok(samples.every((sample) => Number.isFinite(sample[field])))
   }
@@ -90,6 +91,34 @@ test('simulation creation is disabled in production unless explicitly enabled', 
     if (enabled === undefined) delete process.env.HYDROGEN_ENABLE_SIMULATION
     else process.env.HYDROGEN_ENABLE_SIMULATION = enabled
   }
+})
+
+test('simulation seed validation rejects negative TDS and unsupported salinity seeds', async () => {
+  const responseRecorder = () => ({
+    statusCode: 200,
+    status(code) { this.statusCode = code; return this },
+    json(body) { this.body = body; return this }
+  })
+  const base = {
+    waterBodyId: 'aaaaaaaaaaaaaaaaaaaaaaaa',
+    scenario: 'normal',
+    intervalMs: 5000,
+    sampleCount: 12
+  }
+
+  const negative = responseRecorder()
+  await createSimulation({
+    body: { ...base, seedValues: { temperature: 20, pH: 7, tds: -1 } },
+    userId: 'bbbbbbbbbbbbbbbbbbbbbbbb'
+  }, negative)
+  assert.equal(negative.statusCode, 400)
+
+  const salinity = responseRecorder()
+  await createSimulation({
+    body: { ...base, seedValues: { temperature: 20, pH: 7, salinity: 350 } },
+    userId: 'bbbbbbbbbbbbbbbbbbbbbbbb'
+  }, salinity)
+  assert.equal(salinity.statusCode, 400)
 })
 
 test('simulation deletion scopes cleanup to that owner and simulation session', async (t) => {

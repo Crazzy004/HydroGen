@@ -21,10 +21,22 @@ function makeReading(day, extra = {}) {
     waterBodyId: WATER_BODY_ID,
     temperature: 20 + day,
     pH: 7,
-    salinity: 0.2,
+    tds: 0.2,
     recordedAt: new Date(`2025-01-${String(day).padStart(2, '0')}T12:00:00.000Z`),
     ...extra
   }
+}
+
+function matchesSourceFilter(reading, filter) {
+  if (filter.dataSource && reading.dataSource !== filter.dataSource) return false
+  if (!filter.$or) return true
+  return filter.$or.some((condition) => {
+    if (typeof condition.dataSource === 'string') return reading.dataSource === condition.dataSource
+    if (condition.dataSource?.$exists === false) {
+      return !Object.prototype.hasOwnProperty.call(reading, 'dataSource')
+    }
+    return false
+  })
 }
 
 function mockDatabase(t, { waterBody = { _id: WATER_BODY_ID }, records = [], failFind = false } = {}) {
@@ -54,11 +66,20 @@ function mockDatabase(t, { waterBody = { _id: WATER_BODY_ID }, records = [], fai
         const matches = records.filter((reading) => {
           const timestamp = new Date(reading.recordedAt).getTime()
           return reading.waterBodyId === readingFilter.waterBodyId &&
+            matchesSourceFilter(reading, readingFilter) &&
             (!range.$gte || timestamp >= range.$gte.getTime()) &&
             (!range.$lte || timestamp <= range.$lte.getTime())
         })
         matches.sort((a, b) => b.recordedAt - a.recordedAt)
-        return Promise.resolve(matches.slice(skipped, skipped + requestedLimit))
+        const projected = matches.slice(skipped, skipped + requestedLimit).map((reading) => {
+          if (!selectedFields) return { ...reading }
+          const fields = selectedFields.split(' ').filter(Boolean)
+          const projectedFields = Object.fromEntries(fields.filter((field) => Object.prototype.hasOwnProperty.call(reading, field))
+            .map((field) => [field, reading[field]]))
+          if (Object.prototype.hasOwnProperty.call(reading, '_id')) projectedFields._id = reading._id
+          return projectedFields
+        })
+        return Promise.resolve(projected)
       }
     }
     return query
@@ -68,6 +89,7 @@ function mockDatabase(t, { waterBody = { _id: WATER_BODY_ID }, records = [], fai
     return records.filter((reading) => {
       const timestamp = new Date(reading.recordedAt).getTime()
       return reading.waterBodyId === filter.waterBodyId &&
+        matchesSourceFilter(reading, filter) &&
         (!range.$gte || timestamp >= range.$gte.getTime()) &&
         (!range.$lte || timestamp <= range.$lte.getTime())
     }).length
@@ -121,7 +143,7 @@ test('authenticated user retrieves own water body readings with pagination metad
     { dataSource: { $exists: false } }
   ]
 })
-  assert.equal(inspect().selectedFields, 'deviceId waterBodyId temperature salinity pH recordedAt dataSource simulationSessionId')
+  assert.equal(inspect().selectedFields, 'deviceId waterBodyId temperature tds pH recordedAt dataSource simulationSessionId')
 })
 
 test('real source filter includes legacy readings without source metadata', async (t) => {
@@ -134,6 +156,66 @@ test('real source filter includes legacy readings without source metadata', asyn
     waterBodyId: WATER_BODY_ID,
     $or: [{ dataSource: 'real' }, { dataSource: { $exists: false } }]
   })
+})
+
+test('default real-reading filter excludes simulated records but includes real and source-less legacy records', async (t) => {
+  const records = [
+    makeReading(1, { dataSource: 'real' }),
+    makeReading(2),
+    makeReading(3, { dataSource: 'simulation' }),
+    makeReading(4, { dataSource: undefined })
+  ]
+  const inspect = mockDatabase(t, { records })
+  const baseUrl = await startServer(t)
+  const response = await getJson(baseUrl, `waterBodyId=${WATER_BODY_ID}`)
+
+  assert.equal(response.status, 200)
+  assert.equal(response.body.total, 2)
+  assert.deepEqual(response.body.readings.map((reading) => reading._id), ['reading-2', 'reading-1'])
+  assert.deepEqual(inspect().readingFilter.$or, [
+    { dataSource: 'real' },
+    { dataSource: { $exists: false } }
+  ])
+})
+
+test('simulation source filter excludes real and source-less legacy records', async (t) => {
+  const records = [
+    makeReading(1, { dataSource: 'real' }),
+    makeReading(2),
+    makeReading(3, { dataSource: 'simulation' }),
+    makeReading(4, { dataSource: undefined })
+  ]
+  mockDatabase(t, { records })
+  const baseUrl = await startServer(t)
+  const response = await getJson(baseUrl, `waterBodyId=${WATER_BODY_ID}&dataSource=simulation`)
+
+  assert.equal(response.status, 200)
+  assert.equal(response.body.total, 1)
+  assert.deepEqual(response.body.readings.map((reading) => reading._id), ['reading-3'])
+})
+
+test('legacy salinity records remain retrievable without mapping salinity to TDS', async (t) => {
+  const legacyRecord = makeReading(1, {
+    salinity: 0.75
+  })
+  delete legacyRecord.tds
+
+  const inspect = mockDatabase(t, { records: [legacyRecord] })
+  const baseUrl = await startServer(t)
+  const response = await getJson(baseUrl, `waterBodyId=${WATER_BODY_ID}&dataSource=real`)
+
+  assert.equal(response.status, 200)
+  assert.equal(response.body.total, 1)
+  assert.equal(response.body.readings.length, 1)
+  assert.equal(Object.prototype.hasOwnProperty.call(response.body.readings[0], 'tds'), false)
+  assert.equal(response.body.readings[0].tds, undefined)
+  assert.notEqual(response.body.readings[0].tds, 0)
+  assert.equal(Object.prototype.hasOwnProperty.call(response.body.readings[0], 'salinity'), false)
+  assert.deepEqual(inspect().readingFilter.$or, [
+    { dataSource: 'real' },
+    { dataSource: { $exists: false } }
+  ])
+  assert.equal(inspect().selectedFields, 'deviceId waterBodyId temperature tds pH recordedAt dataSource simulationSessionId')
 })
 
 test('user cannot retrieve readings for a water body they do not own', async (t) => {

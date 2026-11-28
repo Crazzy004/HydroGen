@@ -7,7 +7,7 @@ const alertSchema = new mongoose.Schema(
     deviceId: { type: String, required: true },
     parameter: {
       type: String,
-      enum: ['temperature', 'salinity', 'pH'],
+      enum: ['temperature', 'tds', 'pH'],
       required: true
     },
     observedValue: { type: Number, required: true },

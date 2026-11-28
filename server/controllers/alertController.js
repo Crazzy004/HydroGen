@@ -2,7 +2,7 @@ const mongoose = require('mongoose')
 const Alert = require('../models/Alert')
 const WaterBody = require('../models/WaterBody')
 
-const PARAMETERS = ['temperature', 'pH', 'salinity']
+const PARAMETERS = ['temperature', 'pH', 'tds']
 const STATUSES = ['active', 'resolved']
 const SOURCES = ['real', 'simulation']
 

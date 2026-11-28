@@ -6,7 +6,7 @@ const initialForm = { name: '', location: '', waterType: 'Pond' }
 const parameterFields = [
   { key: 'temperature', label: 'Temperature', unit: '°C' },
   { key: 'pH', label: 'pH', unit: '' },
-  { key: 'salinity', label: 'Salinity', unit: 'ppm' }
+  { key: 'tds', label: 'TDS', unit: 'ppm' }
 ]
 
 function emptyLimits() {

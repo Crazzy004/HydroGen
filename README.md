@@ -4,9 +4,8 @@ IoT-based water quality monitoring system.
 
 ## Features
 
-- Ammonia monitoring
 - Temperature monitoring
-- Salinity monitoring
+- TDS monitoring (ppm)
 - pH monitoring
 - Multiple water body management
 - ESP8266 integration

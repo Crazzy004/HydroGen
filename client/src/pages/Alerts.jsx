@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import api from '../services/api'
 
-const labels = { temperature: 'Temperature', pH: 'pH', salinity: 'Salinity' }
+const labels = { temperature: 'Temperature', pH: 'pH', tds: 'TDS' }
+const units = { temperature: ' °C', pH: '', tds: ' ppm' }
 const stamp = (value) => value ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—'
 
 function Alerts() {
@@ -44,7 +45,7 @@ function Alerts() {
     {!loading && !error && alerts.length === 0 && <div className="empty-panel"><h3>No {status || 'matching'} alerts</h3><p>Alerts appear here when readings cross your configured limits.</p></div>}
     {!loading && alerts.length > 0 && <div className="alert-list">{alerts.map((alert) => <article className="alert-row" key={alert._id}>
       <div><span className={`alert-state alert-state-${alert.status}`}>{alert.status}</span><h3>{labels[alert.parameter] || alert.parameter}</h3><p>{alert.waterBodyId?.name || 'Water body'} · {alert.dataSource === 'simulation' ? 'Simulation' : 'Device reading'}</p></div>
-      <dl><div><dt>Observed</dt><dd>{alert.observedValue ?? '—'}</dd></div><div><dt>Configured range</dt><dd>{alert.thresholdSnapshot?.min ?? '—'} – {alert.thresholdSnapshot?.max ?? '—'}</dd></div><div><dt>Direction</dt><dd>{alert.violationDirection === 'below_minimum' ? 'Below minimum' : alert.violationDirection === 'above_maximum' ? 'Above maximum' : 'Unknown'}</dd></div><div><dt>Triggered</dt><dd>{stamp(alert.triggeredAt)}</dd></div><div><dt>Last observed</dt><dd>{stamp(alert.lastObservedAt)}</dd></div>{alert.resolvedAt && <div><dt>Resolved</dt><dd>{stamp(alert.resolvedAt)}</dd></div>}</dl>
+      <dl><div><dt>Observed</dt><dd>{alert.observedValue ?? '—'}{alert.observedValue != null ? units[alert.parameter] || '' : ''}</dd></div><div><dt>Configured range</dt><dd>{alert.thresholdSnapshot?.min ?? '—'} – {alert.thresholdSnapshot?.max ?? '—'}{units[alert.parameter] || ''}</dd></div><div><dt>Direction</dt><dd>{alert.violationDirection === 'below_minimum' ? 'Below minimum' : alert.violationDirection === 'above_maximum' ? 'Above maximum' : 'Unknown'}</dd></div><div><dt>Triggered</dt><dd>{stamp(alert.triggeredAt)}</dd></div><div><dt>Last observed</dt><dd>{stamp(alert.lastObservedAt)}</dd></div>{alert.resolvedAt && <div><dt>Resolved</dt><dd>{stamp(alert.resolvedAt)}</dd></div>}</dl>
     </article>)}</div>}
   </section>
 }

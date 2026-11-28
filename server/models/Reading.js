@@ -21,7 +21,7 @@ const readingSchema = new mongoose.Schema(
       required: true
     },
 
-    salinity: {
+    tds: {
       type: Number,
       min: 0,
       required: true

@@ -9,7 +9,7 @@ const { ingestTelemetry, validateTelemetry } = require('./telemetryIngestion')
 
 const timers = new Map()
 const inFlight = new Map()
-const fields = ['temperature', 'pH', 'salinity']
+const fields = ['temperature', 'pH', 'tds']
 function variationWave(session, field, index) {
   const value = `${session._id || session.sessionId || 'simulation'}:${field}:${Math.max(0, index)}`
   let hash = 2166136261
@@ -24,13 +24,13 @@ function variesAround(value, amount, session, field, index, waveOverride) {
   const variation = amount * (waveOverride ?? variationWave(session, field, index))
   let result = value + variation
   if (field === 'pH') result = Math.max(0, Math.min(14, result))
-  if (field === 'salinity') result = Math.max(0, result)
+  if (field === 'tds') result = Math.max(0, result)
   return Number.isFinite(result) ? result : null
 }
 
 function baselineVariation(value, session, field, index) {
   const amount = Math.max(Math.abs(value) * 0.02, 0.001)
-  if (field === 'salinity' && value === 0) {
+  if (field === 'tds' && value === 0) {
     return variesAround(value, amount, session, field, index, Math.abs(variationWave(session, field, index)))
   }
   return variesAround(value, amount, session, field, index)
@@ -43,7 +43,7 @@ function baselineFor(body, seedValues) {
     if (limits?.enabled && Number.isFinite(limits.min) && Number.isFinite(limits.max)) {
       baseline[field] = (limits.min + limits.max) / 2
     } else if (typeof seedValues?.[field] === 'number' && Number.isFinite(seedValues[field])) {
-      baseline[field] = seedValues[field]
+      baseline[field] = field === 'tds' ? Math.max(0, seedValues[field]) : seedValues[field]
     } else {
       return null
     }
@@ -76,13 +76,14 @@ function sampleFor(session, body, index) {
     } else if (session.scenario === 'below' ||
       (session.scenario === 'recovery' && !recovering)) {
       let excursion = Math.max(span * 0.05, Math.abs(limit.min) * 0.01, 0.001)
-      if (field === 'pH' || field === 'salinity') excursion = Math.min(excursion, limit.min * 0.4)
+      if (field === 'pH' || field === 'tds') excursion = Math.min(excursion, limit.min * 0.4)
       data[field] = limit.min - excursion * (1 + 0.2 * variationWave(session, field, index))
     } else if (session.scenario === 'recovery') {
       data[field] = variesAround((limit.min + limit.max) / 2, inRangeAmount, session, field, index)
     } else {
       data[field] = variesAround(baseline[field], inRangeAmount, session, field, index)
     }
+    if (field === 'tds') data[field] = Math.max(0, data[field])
     if (!Number.isFinite(data[field])) return null
   }
 

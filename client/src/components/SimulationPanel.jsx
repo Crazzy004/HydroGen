@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import api from '../services/api'
 
-const sensorKeys = ['temperature', 'pH', 'salinity']
+const sensorKeys = ['temperature', 'pH', 'tds']
+const seedLabels = { temperature: 'Temperature (°C)', pH: 'pH', tds: 'TDS (ppm)' }
 
 function SimulationPanel({ waterBodyId }) {
   const [sessions, setSessions] = useState([])
   const [scenario, setScenario] = useState('normal')
   const [sampleCount, setSampleCount] = useState(12)
   const [intervalMs, setIntervalMs] = useState(5000)
-  const [seedValues, setSeedValues] = useState({ temperature: '', pH: '', salinity: '' })
+  const [seedValues, setSeedValues] = useState({ temperature: '', pH: '', tds: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -80,7 +81,7 @@ function SimulationPanel({ waterBodyId }) {
       <label className="field-group"><span>Scenario</span><select value={scenario} onChange={(event) => setScenario(event.target.value)}><option value="normal">Normal</option><option value="above">Above configured maximum</option><option value="below">Below configured minimum</option><option value="recovery">Violation then recovery</option><option value="invalid">Invalid pH (rejection check)</option></select></label>
       <label className="field-group"><span>Samples (1–500)</span><input type="number" min="1" max="500" value={sampleCount} onChange={(event) => setSampleCount(event.target.value)} /></label>
       <label className="field-group"><span>Interval (ms, minimum 1000)</span><input type="number" min="1000" max="3600000" step="1000" value={intervalMs} onChange={(event) => setIntervalMs(event.target.value)} /></label>
-      <details className="simulation-seeds"><summary>Seed unconfigured sensor values</summary><div className="seed-grid">{sensorKeys.map((key) => <label className="field-group" key={key}><span>{key}</span><input type="number" step="any" value={seedValues[key]} onChange={(event) => setSeedValues((current) => ({ ...current, [key]: event.target.value }))} /></label>)}</div><p className="form-help">Provide finite values for parameters without configured limits. These are development samples, not real measurements.</p></details>
+      <details className="simulation-seeds"><summary>Seed unconfigured sensor values</summary><div className="seed-grid">{sensorKeys.map((key) => <label className="field-group" key={key}><span>{seedLabels[key]}</span><input type="number" min={key === 'tds' ? '0' : undefined} step="any" value={seedValues[key]} onChange={(event) => setSeedValues((current) => ({ ...current, [key]: event.target.value }))} /></label>)}</div><p className="form-help">Provide finite values for parameters without configured limits. These are development samples, not real measurements.</p></details>
       <button className="button button-primary" disabled={busy || !waterBodyId}>{busy ? 'Working…' : 'Start simulation'}</button>
     </form>
     {error && <p className="inline-error" role="alert">{error}</p>}

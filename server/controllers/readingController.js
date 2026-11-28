@@ -3,7 +3,7 @@ const Reading = require('../models/Reading')
 
 const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/i
-const READING_FIELDS = 'deviceId waterBodyId temperature salinity pH recordedAt dataSource simulationSessionId'
+const READING_FIELDS = 'deviceId waterBodyId temperature tds pH recordedAt dataSource simulationSessionId'
 
 function parseIsoDate(value) {
   if (typeof value !== 'string' || !ISO_DATE_PATTERN.test(value)) return null

@@ -19,7 +19,7 @@ const EMPTY_READINGS = []
 const parameters = [
   { key: 'temperature', name: 'Temperature', unit: '°C' },
   { key: 'pH', name: 'pH', unit: '' },
-  { key: 'salinity', name: 'Salinity', unit: '' }
+  { key: 'tds', name: 'TDS', unit: 'ppm' }
 ]
 
 function localDateValue(date) {
@@ -77,7 +77,7 @@ function MetricCard({ parameter, reading, readings }) {
           <h3>{parameter.name}</h3>
           {parameter.qualifier && <span className="metric-qualifier">{parameter.qualifier}</span>}
         </div>
-        <span className="metric-unit">{parameter.key === 'salinity' ? 'Unit unspecified' : parameter.unit || 'Unitless'}</span>
+        <span className="metric-unit">{parameter.unit || 'Unitless'}</span>
       </div>
       <p className="metric-value">
         {reading && typeof reading[parameter.key] === 'number'

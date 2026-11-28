@@ -12,11 +12,12 @@ test('monitoring limits require finite complete ranges and enforce telemetry dom
 
   for (const input of [
     { pH: { enabled: true, min: 0, max: 15 } },
-    { salinity: { enabled: true, min: -1, max: 2 } },
-    { salinity: { enabled: true, min: 0 } },
+    { tds: { enabled: true, min: -1, max: 2 } },
+    { tds: { enabled: true, min: 0 } },
     { temperature: { enabled: true, min: 4, max: 4 } },
-    { salinity: { enabled: true, min: 0, max: Infinity } },
-    { ammonia: { enabled: true, min: 0, max: 2 } }
+    { tds: { enabled: true, min: 0, max: Infinity } },
+    { ammonia: { enabled: true, min: 0, max: 2 } },
+    { salinity: { enabled: true, min: 200, max: 500 } }
   ]) assert.ok(validateMonitoringLimits(input).errors.length > 0)
 })
 
@@ -46,7 +47,7 @@ test('alerts retrieval limits results to authenticated user water bodies and ret
     ]
   }
 ])
-  assert.deepEqual(alertFilter.parameter, { $in: ['temperature', 'pH', 'salinity'] })
+  assert.deepEqual(alertFilter.parameter, { $in: ['temperature', 'pH', 'tds'] })
   assert.equal(response.body.alerts[0].observedValue, 8)
   assert.equal(response.body.alerts[0].dataSource, 'real')
   assert.equal(response.body.alerts[0].waterBodyId.name, 'Pond')
