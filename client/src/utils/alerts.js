@@ -37,3 +37,9 @@ export function alertPageInfo(data, page) {
   const pages = Math.ceil(total / ALERT_PAGE_SIZE)
   return { total, pages, page, previous: page > 1, next: page < pages, outOfRange: page > Math.max(1,pages) }
 }
+
+export function updateAlertFilter(filters, field, value) {
+  return { ...filters, [field]: value, page: 1 }
+}
+export function alertRequestKey(filters, revision) { return JSON.stringify([filters, revision]) }
+export function currentAlertResult(result, key) { return result?.key === key ? result : null }
