@@ -128,7 +128,7 @@ async function run() {
 }
 
 run().catch(error => {
-  const message = String(error.message || error).replace(/mongodb(?:\\+srv)?:\\/\\/[^\\s]+/gi, '[REDACTED URI]')
+  const message = String(error.message || error).replace(/mongodb(?:\+srv)?:\/\/\S+/gi, '[REDACTED URI]')
   console.error('CONCURRENCY CHECK FAILED: ' + message)
   console.error('Possible isolated database: ' + dbName)
   process.exitCode = 1
