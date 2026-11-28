@@ -140,3 +140,80 @@ test('simulation deletion scopes cleanup to that owner and simulation session', 
   assert.deepEqual(stateDelete.mock.calls[0].arguments[0], { userId: session.userId, simulationSessionId: session._id })
   assert.deepEqual(sessionDelete.mock.calls[0].arguments[0], { _id: session._id, userId: session.userId })
 })
+
+test('water level modes generate deterministic categorical sequences independent of numeric scenarios', () => {
+  const patterns = {
+    normal: ['normal', 'normal', 'normal', 'normal', 'normal'],
+    low: ['low', 'low', 'low', 'low', 'low'],
+    unknown: ['unknown', 'unknown', 'unknown', 'unknown', 'unknown'],
+    recovery: ['low', 'low', 'low', 'normal', 'normal'],
+    intermittent: ['low', 'unknown', 'low', 'normal', 'normal']
+  }
+  const base = { _id: 'switch-simulation', scenario: 'above', sampleCount: 5, seedValues: seeds }
+  for (const [waterLevelMode, expected] of Object.entries(patterns)) {
+    const session = { ...base, waterLevelMode }
+    const samples = expected.map((_, index) => generateSample(session, configuredBody, index))
+    assert.deepEqual(samples.map(sample => sample.waterLevel), expected)
+    for (const [index, sample] of samples.entries()) {
+      assert.equal(validateTelemetry(sample).errors.length, 0)
+      const legacy = generateSample(base, configuredBody, index)
+      for (const field of Object.keys(seeds)) assert.equal(sample[field], legacy[field])
+      assert.equal(legacy.waterLevel, 'unknown')
+    }
+  }
+  const invalid = generateSample({ ...base, scenario: 'invalid', waterLevelMode: 'low' }, configuredBody, 0)
+  assert.equal(invalid.waterLevel, 'low')
+  assert.ok(validateTelemetry(invalid).errors.some(error => error.field === 'pH'))
+})
+
+test('water level recovery works with even and minimum sample counts', () => {
+  for (const count of [2, 4, 6]) {
+    const session = { scenario: 'normal', sampleCount: count, waterLevelMode: 'recovery', seedValues: seeds }
+    const values = Array.from({ length: count }, (_, i) => generateSample(session, configuredBody, i).waterLevel)
+    assert.deepEqual(values, [...Array(count / 2).fill('low'), ...Array(count / 2).fill('normal')])
+  }
+})
+
+test('simulation request validates water level mode and forwards default and selected mode', async (t) => {
+  const service = require('../services/simulationService')
+  const start = t.mock.method(service, 'startSimulation', async (input) => ({ session: input }))
+  const base = { waterBodyId: 'aaaaaaaaaaaaaaaaaaaaaaaa', scenario: 'normal' }
+  const request = async (body) => {
+    const res = { statusCode: 200, status(code) { this.statusCode = code; return this }, json(value) { this.body = value; return this } }
+    await createSimulation({ body, userId: 'bbbbbbbbbbbbbbbbbbbbbbbb' }, res)
+    return res
+  }
+  for (const waterLevelMode of [null, 1, true, [], {}, 'LOW', 'low ', 'invalid']) {
+    assert.equal((await request({ ...base, waterLevelMode })).statusCode, 400)
+  }
+  assert.equal(start.mock.callCount(), 0)
+  const legacy = await request(base)
+  assert.equal(legacy.statusCode, 201)
+  assert.equal(legacy.body.session.waterLevelMode, 'unknown')
+  const selected = await request({ ...base, waterLevelMode: 'intermittent' })
+  assert.equal(selected.statusCode, 201)
+  assert.equal(selected.body.session.waterLevelMode, 'intermittent')
+})
+
+test('water level scenario sample minimums are checked before querying water bodies', async (t) => {
+  const WaterBody = require('../models/WaterBody')
+  const lookup = t.mock.method(WaterBody, 'findOne', async () => null)
+  const base = { scenario: 'normal', intervalMs: 1000, seedValues: seeds }
+  for (const [waterLevelMode, sampleCount] of [['recovery', 1], ['intermittent', 3], ['unsupported', 5]]) {
+    const result = await startSimulation({ ...base, waterLevelMode, sampleCount })
+    assert.equal(result.status, 400)
+  }
+  assert.equal(lookup.mock.callCount(), 0)
+})
+
+test('simulation session schema defaults and validates the categorical mode', async () => {
+  const base = { userId: 'bbbbbbbbbbbbbbbbbbbbbbbb', waterBodyId: 'aaaaaaaaaaaaaaaaaaaaaaaa',
+    deviceId: 'glob-1', scenario: 'normal', intervalMs: 1000, sampleCount: 4 }
+  const legacy = new SimulationSession(base)
+  await legacy.validate()
+  assert.equal(legacy.waterLevelMode, 'unknown')
+  for (const waterLevelMode of ['normal', 'low', 'unknown', 'recovery', 'intermittent']) {
+    await new SimulationSession({ ...base, waterLevelMode }).validate()
+  }
+  await assert.rejects(new SimulationSession({ ...base, waterLevelMode: 'unsupported' }).validate())
+})
