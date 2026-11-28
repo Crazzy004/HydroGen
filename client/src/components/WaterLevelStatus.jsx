@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { CartesianGrid, Scatter, ScatterChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { WATER_LEVEL_STATES, normalizeWaterLevel, waterLevelLabel, waterLevelTick, buildWaterLevelHistory, countWaterLevelSamples } from '../utils/waterLevel'
+import { WATER_LEVEL_STATES, normalizeWaterLevel, waterLevelLabel, waterLevelTick, buildWaterLevelHistory, countWaterLevelSamples, waterLevelTimeDomain } from '../utils/waterLevel'
 
 const descriptions = {
   normal: 'At or above the float switch threshold',
@@ -52,7 +52,7 @@ export function WaterLevelHistory({ data, formatTimestamp, formatChartTime }) {
               <ScatterChart margin={{ top: 12, right: 16, bottom: 4, left: 0 }}>
                 <CartesianGrid stroke="#E5E9E2" vertical={false} />
                 <XAxis dataKey="timestamp" type="number" scale="time"
-                  domain={samples.length === 1 ? [samples[0].timestamp - 1000, samples[0].timestamp + 1000] : ['dataMin', 'dataMax']}
+                  domain={waterLevelTimeDomain(samples)}
                   tickFormatter={formatChartTime} tick={{ fill: '#68756C', fontSize: 10 }} minTickGap={24} tickLine={false} />
                 <YAxis dataKey="position" type="number" domain={[-0.25, 2.25]} ticks={[0, 1, 2]}
                   tickFormatter={waterLevelTick} width={62} tick={{ fill: '#68756C', fontSize: 10 }} tickLine={false} />
