@@ -5,7 +5,7 @@ const AlertEvaluationState = require('../models/AlertEvaluationState')
 const WaterBody = require('../models/WaterBody')
 const { PARAMETER_KEYS } = require('./monitoringLimits')
 
-const sensorFields = ['temperature', 'pH', 'salinity', 'ammonia']
+const sensorFields = ['temperature', 'pH', 'salinity']
 
 function validateTelemetry(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -18,7 +18,7 @@ function validateTelemetry(body) {
       errors.push({ field, message: 'must be a finite number' })
     }
   }
-  for (const field of ['ammonia', 'salinity']) {
+  for (const field of ['salinity']) {
     if (typeof body[field] === 'number' && Number.isFinite(body[field]) && body[field] < 0) {
       errors.push({ field, message: 'must be zero or greater' })
     }
@@ -218,7 +218,6 @@ async function persistAndEvaluate(body, context, recordedAt, session) {
     temperature: body.temperature,
     pH: body.pH,
     salinity: body.salinity,
-    ammonia: body.ammonia,
     recordedAt,
     dataSource: context.dataSource,
     simulationSessionId: context.simulationSessionId || null,

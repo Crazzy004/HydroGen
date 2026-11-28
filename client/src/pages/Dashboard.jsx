@@ -19,8 +19,7 @@ const EMPTY_READINGS = []
 const parameters = [
   { key: 'temperature', name: 'Temperature', unit: '°C' },
   { key: 'pH', name: 'pH', unit: '' },
-  { key: 'salinity', name: 'Salinity', unit: '' },
-  { key: 'ammonia', name: 'Ammonia', unit: 'mg/L', qualifier: 'TAN-N' }
+  { key: 'salinity', name: 'Salinity', unit: '' }
 ]
 
 function localDateValue(date) {
@@ -100,15 +99,12 @@ function MetricCard({ parameter, reading, readings }) {
       <p className="reference-unconfigured">
         {getReferenceStatus(parameter.key, reading?.[parameter.key]) || getReferenceLabel(parameter.key)}
       </p>
-      {parameter.key === 'ammonia' && (
-        <p className="metric-caveat">TAN-N is not equivalent to un-ionized NH₃. The un-ionized fraction depends on pH and temperature; a reliable toxicity assessment is unavailable without appropriate speciation and reference data.</p>
-      )}
     </article>
   )
 }
 
 function formatChartTime(value) {
-  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(value)
+  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(value)
 }
 
 function ParameterChart({ parameter, data }) {
@@ -164,6 +160,7 @@ function ParameterChart({ parameter, data }) {
               dot={data.length < 2 ? { r: 3, fill: '#062F20' } : false}
               activeDot={{ r: 4, fill: '#062F20' }}
               connectNulls={false}
+              isAnimationActive={false}
             />
           </LineChart>
         </ResponsiveContainer>
@@ -238,15 +235,15 @@ function Dashboard() {
     }
   }, [directoryLoading, directoryError, waterBodies, selectedWaterBodyId, setSearchParams])
 
-  const dateRange = useMemo(() => getDateRange(preset, customFrom, customTo), [preset, customFrom, customTo])
+  const dateRange = useMemo(() => getDateRange(preset, customFrom, customTo), [preset, customFrom, customTo, refreshVersion])
   const customRangeInvalid = preset === 'custom' && customFrom && customTo && customFrom > customTo
   const selectedWaterBody = waterBodies.find((body) => String(body._id) === String(selectedWaterBodyId))
   const latestKey = selectedWaterBodyId && selectedWaterBody && !directoryLoading && !directoryError
-    ? `${selectedWaterBodyId}|${dataSource}|${refreshVersion}`
+    ? `${selectedWaterBodyId}|${dataSource}`
     : ''
   const queryKey = selectedWaterBodyId && selectedWaterBody && !directoryLoading && !directoryError && dateRange && !customRangeInvalid
-    ? `${selectedWaterBodyId}|${dateRange.from}|${dateRange.to}|${dataSource}|${refreshVersion}`
-    : ''
+  ? `${selectedWaterBodyId}|${preset}|${preset === 'custom' ? customFrom : ''}|${preset === 'custom' ? customTo : ''}|${dataSource}`
+  : ''
 
   useEffect(() => {
     if (!latestKey) return undefined
@@ -276,7 +273,7 @@ function Dashboard() {
       })
 
     return () => controller.abort()
-  }, [latestKey, selectedWaterBodyId, dataSource])
+  }, [latestKey, selectedWaterBodyId, dataSource, refreshVersion])
 
   useEffect(() => {
     const refresh = () => {
@@ -326,7 +323,7 @@ function Dashboard() {
 
     loadReadings()
     return () => controller.abort()
-  }, [queryKey, selectedWaterBodyId, dateRange, dataSource])
+  }, [queryKey, selectedWaterBodyId, dateRange, dataSource, refreshVersion])
 
   const assignedDevice = getSelectedDevice(devices, selectedWaterBodyId)
   const latestMatchesSelection = Boolean(latestKey && latestResult.key === latestKey)
@@ -421,7 +418,7 @@ function Dashboard() {
               </div>
               <div className="range-control">
                 <label htmlFor="reading-source">Reading source</label>
-                <select id="reading-source" value={dataSource} onChange={(event) => setDataSource(event.target.value)}><option value="">All sources</option><option value="real">Device readings</option><option value="simulation">Simulation</option></select>
+                <select id="reading-source" value={dataSource} onChange={(event) => setDataSource(event.target.value)}><option value="real">Device readings</option><option value="simulation">Simulation</option></select>
                 <label htmlFor="date-range">Date range</label>
                 <select id="date-range" value={preset} onChange={(event) => setPreset(event.target.value)}>
                   <option value="24h">Last 24 hours</option>

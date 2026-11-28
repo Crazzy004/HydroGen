@@ -22,7 +22,6 @@ function makeReading(day, extra = {}) {
     temperature: 20 + day,
     pH: 7,
     salinity: 0.2,
-    ammonia: 0.1,
     recordedAt: new Date(`2025-01-${String(day).padStart(2, '0')}T12:00:00.000Z`),
     ...extra
   }
@@ -115,8 +114,14 @@ test('authenticated user retrieves own water body readings with pagination metad
   assert.equal(response.body.total, 2)
   assert.equal(response.body.totalPages, 1)
   assert.deepEqual(inspect().waterBodyQuery, { _id: WATER_BODY_ID, userId: USER_ID })
-  assert.deepEqual(inspect().readingFilter, { waterBodyId: WATER_BODY_ID })
-  assert.equal(inspect().selectedFields, 'deviceId waterBodyId ammonia temperature salinity pH recordedAt dataSource simulationSessionId')
+  assert.deepEqual(inspect().readingFilter, {
+  waterBodyId: WATER_BODY_ID,
+  $or: [
+    { dataSource: 'real' },
+    { dataSource: { $exists: false } }
+  ]
+})
+  assert.equal(inspect().selectedFields, 'deviceId waterBodyId temperature salinity pH recordedAt dataSource simulationSessionId')
 })
 
 test('real source filter includes legacy readings without source metadata', async (t) => {

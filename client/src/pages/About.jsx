@@ -29,7 +29,6 @@ function About() {
             <li><span>Temperature</span><span>°C</span></li>
             <li><span>pH</span><span>Unitless measurement</span></li>
             <li><span>Salinity</span><span>Output unit not confirmed</span></li>
-            <li><span>Ammonia</span><span>TAN-N, mg/L</span></li>
           </ul>
         </article>
 

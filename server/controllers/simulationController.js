@@ -18,7 +18,7 @@ async function createSimulation(req, res) {
   if (!scenarios.includes(scenario)) return res.status(400).json({ success: false, message: 'Invalid simulation scenario' })
   if (!Number.isInteger(intervalMs) || intervalMs < 1000 || intervalMs > 3600000) return res.status(400).json({ success: false, message: 'intervalMs must be between 1000 and 3600000' })
   if (!Number.isInteger(sampleCount) || sampleCount < 1 || sampleCount > 500) return res.status(400).json({ success: false, message: 'sampleCount must be between 1 and 500' })
-  if (!seedValues || typeof seedValues !== 'object' || Array.isArray(seedValues) || Object.keys(seedValues).some((key) => !['temperature', 'pH', 'salinity', 'ammonia'].includes(key) || typeof seedValues[key] !== 'number' || !Number.isFinite(seedValues[key]))) return res.status(400).json({ success: false, message: 'seedValues must contain only finite sensor values' })
+  if (!seedValues || typeof seedValues !== 'object' || Array.isArray(seedValues) || Object.keys(seedValues).some((key) => !['temperature', 'pH', 'salinity'].includes(key) || typeof seedValues[key] !== 'number' || !Number.isFinite(seedValues[key]))) return res.status(400).json({ success: false, message: 'seedValues must contain only finite sensor values' })
   try {
     const result = await simulationService.startSimulation({ userId: req.userId, waterBodyId, scenario, intervalMs, sampleCount, seedValues })
     if (result.status) return res.status(result.status).json({ success: false, message: result.message })

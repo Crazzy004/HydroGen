@@ -12,15 +12,15 @@ const configuredBody = {
   monitoringLimits: {
     temperature: { enabled: true, min: 10, max: 30 },
     pH: { enabled: true, min: 6, max: 8 },
-    salinity: { enabled: true, min: 2, max: 4 },
-    ammonia: { enabled: true, min: 1, max: 3 }
+    salinity: { enabled: true, min: 2, max: 4 }
   }
 }
-const seeds = { temperature: 20, pH: 7, salinity: 3, ammonia: 2 }
+const seeds = { temperature: 20, pH: 7, salinity: 3 }
 
 test('simulation readings vary deterministically from the session baseline', () => {
   const session = { _id: 'session-alpha', scenario: 'normal', sampleCount: 8, seedValues: seeds }
   const samples = Array.from({ length: 5 }, (_, index) => generateSample(session, configuredBody, index))
+  assert.ok(samples.every((sample) => !('ammonia' in sample)))
   for (const field of Object.keys(seeds)) {
     assert.equal(new Set(samples.map((sample) => sample[field])).size, samples.length, `${field} should vary every sample`)
     for (const sample of samples) assert.ok(sample[field] >= configuredBody.monitoringLimits[field].min && sample[field] <= configuredBody.monitoringLimits[field].max)
@@ -69,7 +69,7 @@ test('unconfigured parameters fluctuate around seeds and session IDs produce ind
   const first = { _id: 'session-alpha', scenario: 'normal', sampleCount: 5, seedValues: seeds }
   const second = { _id: 'session-beta', scenario: 'normal', sampleCount: 5, seedValues: seeds }
   const samples = Array.from({ length: 5 }, (_, index) => generateSample(first, body, index))
-  for (const field of ['temperature', 'salinity', 'ammonia']) {
+  for (const field of ['temperature', 'salinity']) {
     assert.equal(new Set(samples.map((sample) => sample[field])).size, 5)
     assert.ok(samples.every((sample) => Number.isFinite(sample[field])))
   }

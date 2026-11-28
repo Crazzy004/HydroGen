@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import api from '../services/api'
 
-const sensorKeys = ['temperature', 'pH', 'salinity', 'ammonia']
+const sensorKeys = ['temperature', 'pH', 'salinity']
 
 function SimulationPanel({ waterBodyId }) {
   const [sessions, setSessions] = useState([])
   const [scenario, setScenario] = useState('normal')
   const [sampleCount, setSampleCount] = useState(12)
   const [intervalMs, setIntervalMs] = useState(5000)
-  const [seedValues, setSeedValues] = useState({ temperature: '', pH: '', salinity: '', ammonia: '' })
+  const [seedValues, setSeedValues] = useState({ temperature: '', pH: '', salinity: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 

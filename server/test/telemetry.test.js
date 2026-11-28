@@ -92,7 +92,6 @@ test('authenticated telemetry is saved with authenticated identity, sensor value
     temperature: 23.5,
     pH: 7.2,
     salinity: 0.4,
-    ammonia: 0.08,
     deviceId: 'spoofed-device',
     waterBodyId: 'spoofed-body',
     recordedAt: '2000-01-01T00:00:00.000Z'
@@ -109,7 +108,6 @@ test('authenticated telemetry is saved with authenticated identity, sensor value
     temperature: 23.5,
     pH: 7.2,
     salinity: 0.4,
-    ammonia: 0.08,
     recordedAt: savedReading.recordedAt,
     dataSource: 'real',
     simulationSessionId: null,
@@ -123,7 +121,6 @@ test('authenticated telemetry is saved with authenticated identity, sensor value
     temperature: 23.5,
     pH: 7.2,
     salinity: 0.4,
-    ammonia: 0.08
   })
   assert.equal(response.raw.includes(credential), false)
   assert.equal(response.raw.includes(device.credentialHash), false)
@@ -135,7 +132,7 @@ test('telemetry endpoint rejects missing and incorrect device credentials', asyn
   t.mock.method(Device, 'findOne', () => ({ select: async () => device }))
   const createReading = t.mock.method(Reading, 'create', async (document) => document)
   const baseUrl = await startTestServer(t)
-  const payload = { temperature: 20, pH: 7, salinity: 0, ammonia: 0 }
+  const payload = { temperature: 20, pH: 7, salinity: 0 }
 
   const missing = await postJson(baseUrl, '/api/device/telemetry', payload)
   const incorrect = await postJson(baseUrl, '/api/device/telemetry', payload, {
@@ -151,7 +148,7 @@ test('telemetry endpoint rejects missing and incorrect device credentials', asyn
 test('telemetry validation rejects missing, non-numeric, non-finite and out-of-range values without saving', async (t) => {
   const createReading = t.mock.method(Reading, 'create', async (document) => document)
   const device = { deviceId: 'trusted-device', waterBodyId: 'trusted-body' }
-  const base = { temperature: 20, pH: 7, salinity: 0, ammonia: 0 }
+  const base = { temperature: 20, pH: 7, salinity: 0 }
   const missingTemperature = Object.fromEntries(
     Object.entries(base).filter(([field]) => field !== 'temperature')
   )
@@ -160,7 +157,6 @@ test('telemetry validation rejects missing, non-numeric, non-finite and out-of-r
     { ...base, temperature: '20' },
     { ...base, temperature: NaN },
     { ...base, temperature: Infinity },
-    { ...base, ammonia: -0.1 },
     { ...base, salinity: -0.1 },
     { ...base, pH: -0.01 },
     { ...base, pH: 14.01 }
@@ -185,7 +181,7 @@ test('telemetry persistence failure returns 500 instead of success', async (t) =
   const res = responseRecorder()
   await receiveTelemetry({
     device: { deviceId: 'trusted-device', waterBodyId: 'trusted-body' },
-    body: { temperature: 22, pH: 7, salinity: 0, ammonia: 0 }
+    body: { temperature: 22, pH: 7, salinity: 0 }
   }, res)
 
   assert.equal(res.statusCode, 500)
@@ -197,15 +193,35 @@ test('telemetry persistence failure returns 500 instead of success', async (t) =
 test('telemetry accepts boundary values and ignores unsupported extra fields', async (t) => {
   mockWaterBody(t)
   mockAlertEvaluation(t)
-  t.mock.method(Reading, 'create', async (document) => document)
+
+  let savedReading
+
+  t.mock.method(Reading, 'create', async (document) => {
+    savedReading = document
+    return document
+  })
+
   const res = responseRecorder()
+
   await receiveTelemetry({
-    device: { deviceId: 'trusted-device', waterBodyId: 'trusted-body' },
-    body: { temperature: -500, pH: 14, salinity: 0, ammonia: 0, extra: 'ignored' }
+    device: {
+      deviceId: 'trusted-device',
+      waterBodyId: 'trusted-body'
+    },
+    body: {
+      temperature: -500,
+      pH: 14,
+      salinity: 0,
+      ammonia: 0,
+      extra: 'ignored'
+    }
   }, res)
 
   assert.equal(res.statusCode, 201)
   assert.equal(res.body.telemetry.temperature, -500)
   assert.equal(res.body.telemetry.pH, 14)
   assert.equal('extra' in res.body.telemetry, false)
+  assert.equal('ammonia' in res.body.telemetry, false)
+  assert.equal('ammonia' in savedReading, false)
+  assert.equal('extra' in savedReading, false)
 })

@@ -42,7 +42,7 @@ test('alert engine creates, updates, resolves and reopens alerts through telemet
     monitoringLimits: { pH: { enabled: true, min: 6, max: 8 } }
   }
   const send = (pH) => ingestTelemetry({
-    body: { temperature: 20, pH, salinity: 1, ammonia: 0.1 },
+    body: { temperature: 20, pH, salinity: 1 },
     device: { deviceId: 'glob-1' },
     waterBody,
     dataSource: 'real'

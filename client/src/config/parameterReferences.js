@@ -3,8 +3,7 @@
 export const parameterReferences = {
   temperature: { lower: null, upper: null, source: null, context: null },
   pH: { lower: null, upper: null, source: null, context: null },
-  salinity: { lower: null, upper: null, source: null, context: null, unit: null },
-  ammonia: { lower: null, upper: null, source: null, context: null, parameter: 'TAN-N' }
+  salinity: { lower: null, upper: null, source: null, context: null, unit: null }
 }
 
 export function getReferenceLabel(key) {

@@ -16,12 +16,6 @@ const readingSchema = new mongoose.Schema(
       index: true
     },
 
-    ammonia: {
-      type: Number,
-      min: 0,
-      required: true
-    },
-
     temperature: {
       type: Number,
       required: true

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import api from '../services/api'
 
-const labels = { temperature: 'Temperature', pH: 'pH', salinity: 'Salinity', ammonia: 'Ammonia (TAN-N)' }
+const labels = { temperature: 'Temperature', pH: 'pH', salinity: 'Salinity' }
 const stamp = (value) => value ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—'
 
 function Alerts() {
   const [alerts, setAlerts] = useState([])
   const [waterBodies, setWaterBodies] = useState([])
   const [status, setStatus] = useState('')
-  const [source, setSource] = useState('')
+  const [source, setSource] = useState('real')
   const [waterBodyId, setWaterBodyId] = useState('')
   const [parameter, setParameter] = useState('')
   const [loading, setLoading] = useState(true)
@@ -37,7 +37,7 @@ function Alerts() {
       <label className="field-group"><span>Status</span><select value={status} onChange={(event) => { setLoading(true); setError(''); setStatus(event.target.value) }}><option value="">All</option><option value="active">Active</option><option value="resolved">Resolved</option></select></label>
       <label className="field-group"><span>Water body</span><select value={waterBodyId} onChange={(event) => { setLoading(true); setError(''); setWaterBodyId(event.target.value) }}><option value="">All water bodies</option>{waterBodies.map((body) => <option key={body._id} value={body._id}>{body.name}</option>)}</select></label>
       <label className="field-group"><span>Parameter</span><select value={parameter} onChange={(event) => { setLoading(true); setError(''); setParameter(event.target.value) }}><option value="">All parameters</option>{Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-      <label className="field-group"><span>Reading source</span><select value={source} onChange={(event) => { setLoading(true); setError(''); setSource(event.target.value) }}><option value="">All sources</option><option value="real">Device readings</option><option value="simulation">Simulation</option></select></label>
+      <label className="field-group"><span>Reading source</span><select value={source} onChange={(event) => { setLoading(true); setError(''); setSource(event.target.value) }}><option value="real">Device readings</option><option value="simulation">Simulation</option></select></label>
     </div>
     {loading && <p className="inline-state">Loading alerts…</p>}
     {error && <p className="inline-error" role="alert">{error}</p>}
