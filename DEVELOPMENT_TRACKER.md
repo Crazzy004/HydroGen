@@ -26,9 +26,9 @@ Keep main and blob-development. Use temporary branches for risky changes; verify
 - [ ] Stage 10 Hardware integration.
 
 ## Verified checkpoint
-Dashboard commit 39159fe: user-reported 65 backend tests, 4 frontend tests, successful Vite build. Integrated into blob-development. Three of ten stages complete; six of ten Stage 4 implementation steps complete. Existing ten TDS records were retained at Stage 3; current live count not verified. Hardware polarity, calibration, wiring, firmware and telemetry deferred.
+Dashboard commit 39159fe: user-reported 65 backend tests, 4 frontend tests, successful Vite build. Integrated into blob-development. Three of ten stages complete; six of ten Stage 4 implementation steps complete. Existing ten readings were retained at Stage 3; live count independently verified as ten on 2026-11-29 (individual contents not checked). Remote branch cleanup verified: only main and blob-development remain. Hardware polarity, calibration, wiring, firmware and telemetry deferred.
 
-## Database gate (all pending live verification)
+## Database gate (live verification in progress)
 | ID | Task | Acceptance criteria |
 | --- | --- | --- |
 | DB-01 | Reading persistence | normal/low/unknown stored and retrieved; legacy missing maps to unknown |
@@ -39,8 +39,11 @@ Dashboard commit 39159fe: user-reported 65 backend tests, 4 frontend tests, succ
 
 Schema additions: Reading.waterLevel; Alert.observedState, categorical parameter/direction/reason; AlertEvaluationState.parameter supports waterLevel; SimulationSession.waterLevelMode. No migration currently identified; existing compound indexes cover categorical scope in code, but live index definitions and transaction support must be inspected. Use a separate test database for writes, never the existing dataset. Do not share connection strings. Record actual evidence and any required migration/backup before closing each item.
 
+## Database evidence — 2026-11-29
+Atlas Cluster0 / test: all seven collections present; counts readings 10, alerts 3, evaluation states 10, simulation sessions 2, devices 1, users 1, water bodies 1. Direct index retrieval confirmed all eight alerts keys and both evaluation state keys match models. User screenshots confirm unique/partial properties; exact partial filter is not returned by the connector. No changes to existing database. Concurrency and rollback test script committed as 93d66e6; execution and results pending because connector cannot execute application Node.js code or transactions. DB-03 is not closed. DB-01/02/04/05 remain pending except inventory/index keys. Test databases should be cleaned only after evidence review and exact-name approval.
+
 ## Next actions
-1. Clean up integrated feature branch references after ancestry checks (local and remote as appropriate).
-2. Inspect database configuration and indexes read-only, then prepare isolated integration tests.
+1. Branch cleanup complete; direct MongoDB Atlas connection verified.
+2. Run the committed concurrency check locally from server: node scripts/checkDatabaseConcurrency.js. Uses existing local MONGODB_URI, reads exact index metadata from application database test, writes only to a random hydrogen_integration_test_<hex> database, and retains evidence. Do not change .env.
 3. Complete DB-01–05 before proceeding to 4.7, or explicitly record any blocker and agreed deferral.
 4. Browser rendering and end-to-end website testing remain pending.
