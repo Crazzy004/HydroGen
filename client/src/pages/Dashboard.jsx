@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 import api from '../services/api'
 import SimulationPanel from '../components/SimulationPanel'
+import { WaterLevelCard, WaterLevelHistory } from '../components/WaterLevelStatus'
 import { getReferenceLabel, getReferenceStatus } from '../config/parameterReferences'
 
 const PAGE_LIMIT = 100
@@ -405,6 +406,7 @@ function Dashboard() {
                 {parameters.map((parameter) => (
                   <MetricCard key={parameter.key} parameter={parameter} reading={latestReading} readings={chartData} />
                 ))}
+                <WaterLevelCard reading={latestReading} formatTimestamp={formatTimestamp} />
               </div>
             )}
           </section>
@@ -414,7 +416,7 @@ function Dashboard() {
               <div>
                 <p className="section-kicker">MEASURED HISTORY</p>
                 <h2 id="history-title">Readings over time</h2>
-                <p className="section-description">Charts show actual stored measurements. Missing values remain gaps.</p>
+                <p className="section-description">Charts show stored samples. Missing numerical values remain gaps; unavailable water level is shown as Unknown.</p>
               </div>
               <div className="range-control">
                 <label htmlFor="reading-source">Reading source</label>
@@ -446,6 +448,7 @@ function Dashboard() {
                 <p className="reading-count">{historyResult.total.toLocaleString()} stored readings in this range</p>
                 <div className="chart-grid">
                   {parameters.map((parameter) => <ParameterChart key={parameter.key} parameter={parameter} data={chartData} />)}
+                  <WaterLevelHistory data={chartData} formatTimestamp={formatTimestamp} formatChartTime={formatChartTime} />
                 </div>
               </>
             )}
