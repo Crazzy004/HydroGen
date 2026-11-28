@@ -47,8 +47,36 @@ test('alerts retrieval limits results to authenticated user water bodies and ret
     ]
   }
 ])
-  assert.deepEqual(alertFilter.parameter, { $in: ['temperature', 'pH', 'tds'] })
+  assert.deepEqual(alertFilter.parameter, { $in: ['temperature', 'pH', 'tds', 'waterLevel'] })
   assert.equal(response.body.alerts[0].observedValue, 8)
   assert.equal(response.body.alerts[0].dataSource, 'real')
   assert.equal(response.body.alerts[0].waterBodyId.name, 'Pond')
+})
+
+test('water level alert retrieval preserves categorical fields and source filter', async (t) => {
+  const ownBodyId = 'aaaaaaaaaaaaaaaaaaaaaaaa'
+  const userId = 'bbbbbbbbbbbbbbbbbbbbbbbb'
+  let filter
+  t.mock.method(WaterBody, 'find', () => ({ select: async () => [{ _id: ownBodyId }] }))
+  t.mock.method(Alert, 'find', (query) => {
+    filter = query
+    return {
+      populate() { return this }, sort() { return this }, skip() { return this }, limit() { return this },
+      lean: async () => [{ parameter: 'waterLevel', observedState: 'low', violationDirection: 'low_water',
+        status: 'active', dataSource: 'simulation', simulationSessionId: 'cccccccccccccccccccccccc' }]
+    }
+  })
+  t.mock.method(Alert, 'countDocuments', async () => 1)
+  const response = { statusCode: 200, status(code) { this.statusCode = code; return this }, json(body) { this.body = body; return this } }
+  await getAlerts({ userId, query: { parameter: 'waterLevel', dataSource: 'simulation', status: 'active' } }, response)
+  assert.equal(response.statusCode, 200)
+  assert.equal(filter.parameter, 'waterLevel')
+  assert.equal(filter.dataSource, 'simulation')
+  assert.equal(filter.status, 'active')
+  assert.deepEqual(filter.waterBodyId, { $in: [ownBodyId] })
+  const alert = response.body.alerts[0]
+  assert.equal(alert.observedState, 'low')
+  assert.equal(alert.violationDirection, 'low_water')
+  assert.equal('observedValue' in alert, false)
+  assert.equal('thresholdSnapshot' in alert, false)
 })
