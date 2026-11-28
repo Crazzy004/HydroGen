@@ -31,21 +31,21 @@ Dashboard commit 39159fe: user-reported 65 backend tests, 4 frontend tests, succ
 ## Database gate (live verification in progress)
 | ID | Task | Acceptance criteria |
 | --- | --- | --- |
-| DB-01 | Reading persistence | normal/low/unknown stored and retrieved; legacy missing maps to unknown |
-| DB-02 | Alert lifecycle | first low creates, repeat updates, unknown preserves, normal resolves, later low opens new episode |
-| DB-03 | Concurrency and transactions | simultaneous submissions deduplicate; failed transaction rolls back reading/state/alert |
+| DB-01 | Reading persistence — partial | All three states stored and directly queried in isolated DB; application retrieval and legacy mapping live verification pending |
+| DB-02 | Alert lifecycle — passed | First low creates, repeat updates, unknown preserves, normal resolves, later low opens new episode; verified through actual ingestion |
+| DB-03 | Concurrency and transactions — passed | Six simultaneous low submissions stored six readings, one active alert and four states; forced failure rolled back all writes; subsequent submission succeeded |
 | DB-04 | Simulation worker | actual worker persists sequence and drives alerts through shared ingestion |
-| DB-05 | Indexes and isolation | verify actual unique indexes and partial filter; real and simulation/session/owner separation; cleanup scoped |
+| DB-05 | Indexes and isolation — partial | Actual application and isolated DB unique indexes and exact partial filter passed; real/simulation/session/owner isolation and scoped cleanup pending |
 
-Schema additions: Reading.waterLevel; Alert.observedState, categorical parameter/direction/reason; AlertEvaluationState.parameter supports waterLevel; SimulationSession.waterLevelMode. No migration currently identified; existing compound indexes cover categorical scope in code, but live index definitions and transaction support must be inspected. Use a separate test database for writes, never the existing dataset. Do not share connection strings. Record actual evidence and any required migration/backup before closing each item.
+Schema additions: Reading.waterLevel; Alert.observedState, categorical parameter/direction/reason; AlertEvaluationState.parameter supports waterLevel; SimulationSession.waterLevelMode. No migration currently identified; existing compound indexes cover categorical scope in code, but live critical index definitions and transaction support verified by concurrency check. Use a separate test database for writes, never the existing dataset. Do not share connection strings. Record actual evidence and any required migration/backup before closing each item.
 
 ## Database evidence — 2026-11-29
-Atlas Cluster0 / test: all seven collections present; counts readings 10, alerts 3, evaluation states 10, simulation sessions 2, devices 1, users 1, water bodies 1. Direct index retrieval confirmed all eight alerts keys and both evaluation state keys match models. User screenshots confirm unique/partial properties; exact partial filter is not returned by the connector. No changes to existing database. Concurrency and rollback test script committed as 93d66e6; execution and results pending because connector cannot execute application Node.js code or transactions. DB-03 is not closed. DB-01/02/04/05 remain pending except inventory/index keys. Test databases should be cleaned only after evidence review and exact-name approval.
+Atlas Cluster0 / test: all seven collections present; counts readings 10, alerts 3, evaluation states 10, simulation sessions 2, devices 1, users 1, water bodies 1. Direct index retrieval confirmed all eight alerts keys and both evaluation state keys match models. User screenshots confirm unique/partial properties; native driver script subsequently verified exact partial filter and unique options. No writes to existing database by the test script. Concurrency and rollback test script (93d66e6, fixes through 8f940ae) executed locally successfully on 2026-11-29 at repository checkpoint b8e5489. All six checks passed. Independent Atlas queries on hydrogen_it_57782bfdf151e3a2 confirmed 11 readings (9 low, 1 normal, 1 unknown), 3 alerts (2 active, 1 resolved with water_level_normal), 8 states (4 per test water body). Per-body counts: 10 and 1 readings; exactly one active alert each; one resolved alert in original scope. Existing test database still has same 28 documents by collection count; individual record contents not compared. DB-02 and DB-03 passed; DB-01 and DB-05 partial; DB-04 pending. Test databases should be cleaned only after evidence review and exact-name approval.
 
 ## Next actions
 1. Branch cleanup complete; direct MongoDB Atlas connection verified.
-2. Run the committed concurrency check locally from server: node scripts/checkDatabaseConcurrency.js. Uses existing local MONGODB_URI, reads exact index metadata from application database test, writes only to a random hydrogen_it_<hex> database, and retains evidence. Do not change .env.
+2. Concurrency check passed; review and obtain exact-name approval before deleting isolated database hydrogen_it_57782bfdf151e3a2. Next prepare DB-04 simulation worker and remaining DB-01/05 application retrieval, legacy mapping and source isolation checks.
 3. Complete DB-01–05 before proceeding to 4.7, or explicitly record any blocker and agreed deferral.
 4. Browser rendering and end-to-end website testing remain pending.
 
-Concurrency execution attempts: first blocked by malformed regex (fixed in 313b23c), second blocked by Atlas database name length (prefix shortened to hydrogen_it_). Neither reached test writes; live results pending.
+Concurrency execution attempts: first blocked by malformed regex (fixed in 313b23c), second blocked by Atlas database name length (prefix shortened to hydrogen_it_). Neither reached test writes; third attempt passed all six live checks.
