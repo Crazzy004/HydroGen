@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import api from '../services/api'
-import { ALERT_LABELS, alertParams, alertPageInfo, describeAlert } from '../utils/alerts'
+import { ALERT_LABELS, alertParams, alertPageInfo, describeAlert, updateAlertFilter, alertRequestKey, currentAlertResult } from '../utils/alerts'
 
 const initialFilters = { status: '', source: 'real', waterBodyId: '', parameter: '', page: 1 }
 function Alerts() {
@@ -9,8 +9,8 @@ function Alerts() {
   const [result, setResult] = useState(null)
   const [waterBodies, setWaterBodies] = useState([])
   const [directoryError, setDirectoryError] = useState('')
-  const key = JSON.stringify([filters, revision])
-  const current = result?.key === key ? result : null
+  const key = alertRequestKey(filters, revision)
+  const current = currentAlertResult(result, key)
   const loading = !current
   const error = current?.error
   const alerts = current?.alerts || []
@@ -18,9 +18,14 @@ function Alerts() {
   const { status, source, waterBodyId, parameter, page } = filters
 
   function changeFilter(field, value) {
-    setFilters(previous => ({ ...previous, [field]: value, page: 1 }))
+    setFilters(previous => updateAlertFilter(previous, field, value))
+    setRevision(value => value + 1)
   }
   function refresh() { setRevision(value => value + 1) }
+  function movePage(offset) {
+    setFilters(old => ({ ...old, page: old.page + offset }))
+    setRevision(value => value + 1)
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -93,8 +98,8 @@ function Alerts() {
     </div>}
     {!loading && !error && info?.total > 0 && <nav className="alert-pagination" aria-label="Alert history pages">
       <p role="status">{info.total} matching alerts · Page {page} of {info.pages}</p>
-      <div><button type="button" className="button button-secondary" disabled={!info.previous} onClick={() => setFilters(old => ({ ...old, page: old.page - 1 }))}>Previous</button>
-      <button type="button" className="button button-secondary" disabled={!info.next} onClick={() => setFilters(old => ({ ...old, page: old.page + 1 }))}>Next</button></div>
+      <div><button type="button" className="button button-secondary" disabled={!info.previous} onClick={() => movePage(-1)}>Previous</button>
+      <button type="button" className="button button-secondary" disabled={!info.next} onClick={() => movePage(1)}>Next</button></div>
     </nav>}
   </section>
 }
