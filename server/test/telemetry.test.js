@@ -69,6 +69,7 @@ function mockAlertEvaluation(t) {
   t.mock.method(AlertEvaluationState, 'findOne', async () => null)
   t.mock.method(AlertEvaluationState.prototype, 'save', async function save() { this._id = this._id || 'state-id'; return this })
   t.mock.method(Alert, 'findOne', async () => null)
+  t.mock.method(Alert.prototype, 'save', async function save() { return this })
 }
 
 function mockWaterBody(t, id = 'aaaaaaaaaaaaaaaaaaaaaaaa') {
