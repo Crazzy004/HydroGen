@@ -10,6 +10,17 @@ const { ingestTelemetry, validateTelemetry } = require('./telemetryIngestion')
 const timers = new Map()
 const inFlight = new Map()
 const fields = ['temperature', 'pH', 'tds']
+const WATER_LEVEL_MODES = Object.freeze(['normal', 'low', 'unknown', 'recovery', 'intermittent'])
+
+function waterLevelFor(session, index) {
+  switch (session.waterLevelMode) {
+    case 'normal': return 'normal'
+    case 'low': return 'low'
+    case 'recovery': return index < Math.ceil(session.sampleCount / 2) ? 'low' : 'normal'
+    case 'intermittent': return ['low', 'unknown', 'low'][index] || 'normal'
+    default: return 'unknown'
+  }
+}
 function variationWave(session, field, index) {
   const value = `${session._id || session.sessionId || 'simulation'}:${field}:${Math.max(0, index)}`
   let hash = 2166136261
@@ -90,6 +101,7 @@ function sampleFor(session, body, index) {
   if (session.scenario === 'invalid') {
     data.pH = 15 + Math.abs(variationWave(session, 'pH', index)) * 0.1
   }
+  data.waterLevel = waterLevelFor(session, index)
   return data
 }
 
@@ -185,10 +197,13 @@ function startWorker(session) {
   timers.set(id, timer)
 }
 
-async function startSimulation({ userId, waterBodyId, scenario, intervalMs, sampleCount, seedValues }) {
+async function startSimulation({ userId, waterBodyId, scenario, intervalMs, sampleCount, seedValues, waterLevelMode = 'unknown' }) {
   if (process.env.NODE_ENV === 'production' && process.env.HYDROGEN_ENABLE_SIMULATION !== 'true') {
     return { status: 404, message: 'Simulation is not available in this environment' }
   }
+  if (!WATER_LEVEL_MODES.includes(waterLevelMode)) return { status: 400, message: 'Invalid water level simulation mode' }
+  if (waterLevelMode === 'recovery' && sampleCount < 2) return { status: 400, message: 'Water level recovery requires at least two samples' }
+  if (waterLevelMode === 'intermittent' && sampleCount < 4) return { status: 400, message: 'Intermittent water level requires at least four samples' }
   if (scenario === 'recovery' && sampleCount < 2) return { status: 400, message: 'Recovery scenarios require at least two samples' }
   const waterBody = await WaterBody.findOne({ _id: waterBodyId, userId })
   if (!waterBody) return { status: 404, message: 'Water body not found' }
@@ -198,7 +213,7 @@ async function startSimulation({ userId, waterBodyId, scenario, intervalMs, samp
   if (['above', 'below', 'recovery'].includes(scenario) && !fields.some((field) => waterBody.monitoringLimits?.[field]?.enabled)) {
     return { status: 400, message: 'Configure at least one monitoring limit for this scenario' }
   }
-  const scenarioSession = { _id: 'preflight', scenario, sampleCount, samplesAttempted: 0, seedValues }
+  const scenarioSession = { _id: 'preflight', scenario, sampleCount, samplesAttempted: 0, seedValues, waterLevelMode }
   const initialSample = sampleFor(scenarioSession, waterBody, 0)
   const initialValidation = validateTelemetry(initialSample || {})
   if (initialValidation.errors.length && scenario !== 'invalid') {
@@ -215,7 +230,7 @@ async function startSimulation({ userId, waterBodyId, scenario, intervalMs, samp
       return { status: 400, message: 'Recovery sample would be outside accepted sensor or configured limit ranges' }
     }
   }
-  const session = await SimulationSession.create({ userId, waterBodyId: waterBody._id, deviceId: device.deviceId, scenario, intervalMs, sampleCount, seedValues })
+  const session = await SimulationSession.create({ userId, waterBodyId: waterBody._id, deviceId: device.deviceId, scenario, intervalMs, sampleCount, seedValues, waterLevelMode })
   startWorker(session)
   return { session }
 }
@@ -268,4 +283,4 @@ async function interruptRunningSessions() {
   }
 }
 
-module.exports = { startSimulation, stopSimulation, deleteSimulation, interruptRunningSessions, generateSample: sampleFor }
+module.exports = { WATER_LEVEL_MODES, startSimulation, stopSimulation, deleteSimulation, interruptRunningSessions, generateSample: sampleFor }
