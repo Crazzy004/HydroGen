@@ -26,6 +26,5 @@ IoT-based water quality monitoring system.
 Stage 4 software integration is complete (4 of 10 roadmap stages; 40% equally weighted estimate). Water-level ingestion, alerts, simulations, dashboard and history are verified; physical ESP8266/float-switch wiring, polarity, calibration and live hardware telemetry are not yet verified. Deployment is also pending.
 
 - [Development tracker](DEVELOPMENT_TRACKER.md)
-- [Stage 4 verification and results](docs/STAGE4_VERIFICATION.md)
 
 The ongoing development branch is `blob-development`; `main` remains stable. Next milestone: Stage 5 dashboard improvements. Use isolated test databases for synthetic tests and never commit credentials.
