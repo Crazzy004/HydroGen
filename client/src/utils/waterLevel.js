@@ -32,3 +32,14 @@ export function countWaterLevelSamples(samples) {
   for (const sample of samples) counts[normalizeWaterLevel(sample.waterLevel)] += 1
   return counts
 }
+
+// Null/missing timestamps are not the Unix epoch. Keep invalid samples out of plots.
+export function readingTimestamp(value) {
+  if (value == null || value === '') return NaN
+  return new Date(value).getTime()
+}
+export function waterLevelTimeDomain(samples) {
+  if (!samples.length) return [0, 1]
+  const first = samples[0].timestamp, last = samples[samples.length - 1].timestamp
+  return first === last ? [first - 1000, last + 1000] : [first, last]
+}
