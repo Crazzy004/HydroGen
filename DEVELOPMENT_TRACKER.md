@@ -14,10 +14,10 @@ Keep main and blob-development. Use temporary branches for risky changes; verify
 - [x] 4.5 Simulation.
 - [x] 4.6 Dashboard (automated checks passed; browser verification pending).
 - [x] Database verification gate before 4.7 (DB-01–05 passed; both isolated test databases disposed after approval).
-- [ ] 4.7 Categorical alerts UI.
-- [ ] 4.8 Automated testing.
-- [ ] 4.9 Functional website testing.
-- [ ] 4.10 Final review and integration.
+- [ ] 4.7 Categorical alerts UI — implemented on feature/stage4-completion; integrated verification pending.
+- [ ] 4.8 Automated testing — 25 standalone tests passed independently; full local suite, build and live worker regression pending.
+- [ ] 4.9 Functional website testing — isolated launcher, fixtures and FT-01–20 checklist prepared; user execution pending.
+- [ ] 4.10 Final review and integration — source review completed; tested commit integration and cleanup pending.
 - [ ] Stage 5 Dashboard improvements.
 - [ ] Stage 6 Alert improvements.
 - [ ] Stage 7 Device reliability.
@@ -28,7 +28,7 @@ Keep main and blob-development. Use temporary branches for risky changes; verify
 ## Verified checkpoint
 Dashboard commit 39159fe: user-reported 65 backend tests, 4 frontend tests, successful Vite build. Integrated into blob-development. Three of ten stages complete; six of ten Stage 4 implementation steps complete. Existing ten readings were retained at Stage 3; live count independently verified as ten on 2026-11-29 (individual contents not checked). Remote branch cleanup verified: only main and blob-development remain. Hardware polarity, calibration, wiring, firmware and telemetry deferred.
 
-## Database gate (live verification in progress)
+## Database gate (completed at baseline; worker regression recheck pending for Stage 4 candidate)
 | ID | Task | Acceptance criteria |
 | --- | --- | --- |
 | DB-01 | Reading persistence — passed | Actual ingestion, live retrieval controller, all three categorical states and missing/invalid legacy normalization verified |
@@ -57,3 +57,6 @@ DB-04 / remaining DB-01 and DB-05 integration probe: server/scripts/checkSimulat
 Simulation integration evidence (2026-11-29): local run at 21ed1b2 passed all six checks. Independently queried hydrogen_it_ef5b30276aa9b50c: 14 readings (7 simulation, 6 real, 1 legacy), 5 waterLevel alerts (3 active, 2 resolved with water_level_normal), 16 evaluation states (2 per parameter per source), 2 completed sessions (low 3/3, recovery 4/4, no errors), 2 devices, 2 water bodies; total 41 documents. Intermittent session deleted through application service as asserted by test. Original test collection counts unchanged at 28; no writes directed there. DB-01–05 verification complete. HTTP authentication middleware, browser rendering, higher-volume stress and hardware remain later-stage work. Next: proceed to Step 4.7; hydrogen_it_ef5b30276aa9b50c cleanup completed after exact-name approval; no new branch created for probes. Historical pending statements above describe earlier checkpoints and are superseded by this result.
 
 Simulation database cleanup (2026-11-29): user explicitly approved deletion of only hydrogen_it_ef5b30276aa9b50c. Reverified six collections and 41 synthetic documents, dropped only that database, confirmed its absence in Atlas and verified all seven original test collection counts unchanged (28 documents total). No writes or deletions directed at test; individual original document contents not compared. Both isolated integration databases have now been removed. DB-01–05 verification gate and temporary database cleanup complete; next implementation is 4.7. Later HTTP/browser, higher-volume stress and hardware verification remain outstanding.
+
+## Stage 4 completion candidate — 2026-11-29
+Base 1d92b8d, one temporary branch feature/stage4-completion; main and blob-development remain unchanged pending local approval. Implementation: categorical Alerts page (filter, explicit Low/Unknown, float threshold, resolution reason, session ID), pagination and stale-request/error handling; backend safe pagination offset and deterministic sort; categorical dashboard timestamp/domain edge cases and simulation scope remount. Review found actual worker status bugs: expected invalid samples were treated as failures and a final failed sample could overwrite interrupted with completed; fixed using pure simulationOutcome helper. No dependency, schema, index or existing data changes required. Added tests: server 2 pagination + 4 outcome (expected full suite 71); client 15 alert + 2 dashboard (expected full suite 21). Exact GitHub blobs copied and hash-verified in assistant's Node 22 environment: all 21 frontend utility tests and all 4 standalone outcome tests passed; browser launcher syntax check passed. This is not a full app build, server suite or live run. New live worker probe includes invalid-scenario rejection (expected 7 checks, retains same 41 synthetic documents), prior 6 concurrency checks passed on unchanged ingestion code. Full local backend/client suite, lint/build and browser verification pending. Functional setup uses separate random marked database, existing Google OAuth with process-only JWT secret, unique synthetic device, legacy reading and 21 seeded history alerts; no .env edit. See docs/STAGE4_VERIFICATION.md for full procedure. Record local tested head, independently verify both new isolated databases, request exact-name cleanup approvals, then fast-forward only the tested candidate. No Stage 5 work or hardware/deployment changes. Existing baseline DB-01–05 evidence retained above; new worker regression must pass before final closure.
