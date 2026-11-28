@@ -124,6 +124,20 @@ function matchesConfiguredLimits(session, body, sample, index) {
   return true
 }
 
+// Rejected invalid-scenario samples are expected; persistence failures never become completed.
+function applySampleResult(session, result, now) {
+  if (result.ok) session.samplesGenerated += 1
+  else if (!(session.scenario === 'invalid' && Array.isArray(result.validationErrors) && result.validationErrors.length > 0)) {
+    session.status = 'interrupted'
+    session.lastError = 'Sample could not be stored'
+    session.stoppedAt = now
+  }
+  if (session.status === 'stopping' || (session.status === 'running' && session.samplesAttempted >= session.sampleCount)) {
+    session.status = session.status === 'stopping' ? 'stopped' : 'completed'
+    session.stoppedAt = now
+  }
+}
+
 async function tick(sessionId) {
   if (inFlight.has(String(sessionId))) return inFlight.get(String(sessionId))
   const promise = (async () => {
@@ -169,17 +183,7 @@ async function tick(sessionId) {
       userId: session.userId,
       waterBody: body
     })
-    if (result.ok) session.samplesGenerated += 1
-    else if (session.scenario !== 'invalid' || result.status !== 400) {
-      session.status = 'interrupted'
-      session.lastError = 'Sample could not be stored'
-      session.stoppedAt = new Date()
-    }
-
-    if (session.samplesAttempted >= session.sampleCount || session.status === 'stopping') {
-      session.status = session.status === 'stopping' ? 'stopped' : 'completed'
-      session.stoppedAt = new Date()
-    }
+    applySampleResult(session, result, new Date())
     await session.save()
     if (session.status !== 'running') {
       clearInterval(timers.get(String(sessionId)))
@@ -283,4 +287,4 @@ async function interruptRunningSessions() {
   }
 }
 
-module.exports = { WATER_LEVEL_MODES, startSimulation, stopSimulation, deleteSimulation, interruptRunningSessions, generateSample: sampleFor }
+module.exports = { WATER_LEVEL_MODES, startSimulation, stopSimulation, deleteSimulation, interruptRunningSessions, generateSample: sampleFor, applySampleResult }
