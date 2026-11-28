@@ -239,13 +239,13 @@ function Dashboard() {
     }
   }, [directoryLoading, directoryError, waterBodies, selectedWaterBodyId, setSearchParams])
 
-  const dateRange = useMemo(() => getDateRange(preset, customFrom, customTo), [preset, customFrom, customTo, refreshVersion])
+  const hasDateRange = preset !== 'custom' || Boolean(customFrom && customTo)
   const customRangeInvalid = preset === 'custom' && customFrom && customTo && customFrom > customTo
   const selectedWaterBody = waterBodies.find((body) => String(body._id) === String(selectedWaterBodyId))
   const latestKey = selectedWaterBodyId && selectedWaterBody && !directoryLoading && !directoryError
     ? `${selectedWaterBodyId}|${dataSource}`
     : ''
-  const queryKey = selectedWaterBodyId && selectedWaterBody && !directoryLoading && !directoryError && dateRange && !customRangeInvalid
+  const queryKey = selectedWaterBodyId && selectedWaterBody && !directoryLoading && !directoryError && hasDateRange && !customRangeInvalid
   ? `${selectedWaterBodyId}|${preset}|${preset === 'custom' ? customFrom : ''}|${preset === 'custom' ? customTo : ''}|${dataSource}`
   : ''
 
@@ -288,7 +288,10 @@ function Dashboard() {
   }, [])
 
   useEffect(() => {
-    if (!queryKey || !dateRange) return undefined
+    if (!queryKey) return undefined
+    // Anchor relative ranges to each request, including simulation refreshes.
+    const dateRange = getDateRange(preset, customFrom, customTo)
+    if (!dateRange) return undefined
     const controller = new AbortController()
 
     async function loadReadings() {
@@ -327,7 +330,7 @@ function Dashboard() {
 
     loadReadings()
     return () => controller.abort()
-  }, [queryKey, selectedWaterBodyId, dateRange, dataSource, refreshVersion])
+  }, [queryKey, selectedWaterBodyId, preset, customFrom, customTo, dataSource, refreshVersion])
 
   const assignedDevice = getSelectedDevice(devices, selectedWaterBodyId)
   const latestMatchesSelection = Boolean(latestKey && latestResult.key === latestKey)
@@ -337,7 +340,7 @@ function Dashboard() {
   const resultMatchesQuery = Boolean(queryKey && historyResult.key === queryKey)
   const readings = resultMatchesQuery ? historyResult.readings : EMPTY_READINGS
   const readingError = resultMatchesQuery ? historyResult.error : ''
-  const readingsLoading = Boolean(selectedWaterBodyId && selectedWaterBody && !directoryLoading && dateRange && !customRangeInvalid && !resultMatchesQuery)
+  const readingsLoading = Boolean(selectedWaterBodyId && selectedWaterBody && !directoryLoading && hasDateRange && !customRangeInvalid && !resultMatchesQuery)
   const chartData = useMemo(() => readings
     .map(reading => ({ ...reading, timestamp: readingTimestamp(reading.recordedAt) }))
     .filter(reading => Number.isFinite(reading.timestamp))
@@ -444,7 +447,7 @@ function Dashboard() {
 
             {readingError && <p className="inline-error" role="alert">{readingError}</p>}
             {readingsLoading && <p className="inline-state">Loading measured history…</p>}
-            {!readingsLoading && !readingError && !customRangeInvalid && dateRange && readings.length === 0 && (
+            {!readingsLoading && !readingError && !customRangeInvalid && hasDateRange && readings.length === 0 && (
               <div className="empty-panel"><h3>No readings in this date range</h3><p>Try a wider range or check that the Glob device has submitted sensor data.</p></div>
             )}
             {!readingsLoading && !readingError && readings.length > 0 && (
