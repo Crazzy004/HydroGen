@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { applySampleResult } = require('../services/simulationService')
+const { applySampleResult } = require('../services/simulationOutcome')
 const now = new Date('2026-11-29T00:00:00Z')
 const session = (overrides={}) => ({scenario:'normal',status:'running',samplesAttempted:1,sampleCount:2,samplesGenerated:0,lastError:null,...overrides})
 test('invalid scenario rejection continues and completes with no accepted samples',()=>{
