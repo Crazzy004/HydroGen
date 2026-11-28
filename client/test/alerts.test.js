@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ALERT_LABELS, describeAlert, stamp, alertParams, alertPageInfo } from '../src/utils/alerts.js'
+import { ALERT_LABELS, describeAlert, stamp, alertParams, alertPageInfo, updateAlertFilter, alertRequestKey, currentAlertResult } from '../src/utils/alerts.js'
 
 const water = { parameter:'waterLevel', observedState:'low', violationDirection:'low_water', status:'active' }
 test('categorical alert label, observed state and direction are explicit', () => {
@@ -76,4 +76,20 @@ test('pagination correctly handles empty, full, final and deleted pages', () => 
   assert.equal(alertPageInfo({total:21},2).previous,true)
   assert.equal(alertPageInfo({total:20},2).outOfRange,true)
   assert.equal(alertPageInfo({total:0},2).outOfRange,true)
+})
+
+test('changing filters resets page and preserves other selections', () => {
+  const filters = {status:'active',source:'real',parameter:'tds',waterBodyId:'a',page:3}
+  assert.deepEqual(updateAlertFilter(filters,'parameter','waterLevel'),{...filters,parameter:'waterLevel',page:1})
+  assert.equal(filters.page,3)
+})
+test('old responses and errors are not displayed for new or repeated filter requests', () => {
+  const filters={status:'active',source:'real',page:1}
+  const key=alertRequestKey(filters,1)
+  const success={key,alerts:[{_id:'a'}]}, failure={key,error:'old error'}
+  assert.equal(currentAlertResult(success,key),success)
+  assert.equal(currentAlertResult(failure,key),failure)
+  assert.equal(currentAlertResult(success,alertRequestKey({...filters,source:'simulation'},2)),null)
+  assert.equal(currentAlertResult(failure,alertRequestKey(filters,3)),null)
+  assert.equal(currentAlertResult(null,key),null)
 })
