@@ -17,7 +17,7 @@ Keep main and blob-development. Use temporary branches for risky changes; verify
 - [x] 4.7 Categorical alerts UI — implemented, verified and integrated.
 - [x] 4.8 Automated testing — 71 backend, 21 frontend, 6 concurrency and 7 live worker checks passed.
 - [x] 4.9 Functional website testing — FT-01–20 passed.
-- [x] 4.10 Final review and integration — final regression and cleanup passed; verified application integrated. Temporary branch deletion remains administrative housekeeping.
+- [x] 4.10 Final review and integration — final regression and cleanup passed; verified application integrated. Temporary feature branch removed locally and remotely, as confirmed by user.
 - [ ] Stage 5 Dashboard improvements.
 - [ ] Stage 6 Alert improvements.
 - [ ] Stage 7 Device reliability.
@@ -26,12 +26,12 @@ Keep main and blob-development. Use temporary branches for risky changes; verify
 - [ ] Stage 10 Hardware integration.
 
 ## Current verified checkpoint — Stage 4 complete
-Verified application commit fe2146a6bf2e48e37027afdefcb4f097fb75cb71 fast-forwarded into blob-development without force; final documentation-only tracker update follows. Four of ten stages complete (40% estimate, equal stage weighting); Stage 5 Dashboard improvements next. See final closure evidence below. Earlier checkpoint entries are historical, not outstanding work.
+Verified application commit fe2146a6bf2e48e37027afdefcb4f097fb75cb71 fast-forwarded into blob-development without force; documentation-only closure commit f4b3141 follows. Four of ten stages complete (40% estimate, equal stage weighting); Stage 5 Dashboard improvements next. See final closure evidence below. Earlier checkpoint entries are historical, not outstanding work.
 
 ## Historical verified checkpoint
 Dashboard commit 39159fe: user-reported 65 backend tests, 4 frontend tests, successful Vite build. Integrated into blob-development. Three of ten stages complete; six of ten Stage 4 implementation steps complete. Existing ten readings were retained at Stage 3; live count independently verified as ten on 2026-11-29 (individual contents not checked). Remote branch cleanup verified: only main and blob-development remain. Hardware polarity, calibration, wiring, firmware and telemetry deferred.
 
-## Database gate (completed at baseline; worker regression recheck pending for Stage 4 candidate)
+## Database gate (completed; subsequent worker regression also passed)
 | ID | Task | Acceptance criteria |
 | --- | --- | --- |
 | DB-01 | Reading persistence — passed | Actual ingestion, live retrieval controller, all three categorical states and missing/invalid legacy normalization verified |
@@ -45,7 +45,7 @@ Schema additions: Reading.waterLevel; Alert.observedState, categorical parameter
 ## Database evidence — 2026-11-29
 Atlas Cluster0 / test: all seven collections present; counts readings 10, alerts 3, evaluation states 10, simulation sessions 2, devices 1, users 1, water bodies 1. Direct index retrieval confirmed all eight alerts keys and both evaluation state keys match models. User screenshots confirm unique/partial properties; native driver script subsequently verified exact partial filter and unique options. No writes to existing database by the test script. Concurrency and rollback test script (93d66e6, fixes through 8f940ae) executed locally successfully on 2026-11-29 at repository checkpoint b8e5489. All six checks passed. Independent Atlas queries on hydrogen_it_57782bfdf151e3a2 confirmed 11 readings (9 low, 1 normal, 1 unknown), 3 alerts (2 active, 1 resolved with water_level_normal), 8 states (4 per test water body). Per-body counts: 10 and 1 readings; exactly one active alert each; one resolved alert in original scope. Existing test database still has same 28 documents by collection count; individual record contents not compared. DB-02 and DB-03 passed; DB-01 and DB-05 partial; DB-04 pending. Test databases should be cleaned only after evidence review and exact-name approval.
 
-## Next actions
+## Historical next actions (completed; retained as evidence)
 1. Branch cleanup complete; direct MongoDB Atlas connection verified.
 2. Concurrency check passed; isolated database hydrogen_it_57782bfdf151e3a2 deleted after explicit exact-name approval, with original test database preserved (all seven collection counts unchanged). Next prepare DB-04 simulation worker and remaining DB-01/05 application retrieval, legacy mapping and source isolation checks.
 3. Complete DB-01–05 before proceeding to 4.7, or explicitly record any blocker and agreed deferral.
@@ -72,3 +72,6 @@ User reported FT-01–20 passed, including corrective retests FT-12/14 after ear
 
 ## Stage 4 final closure — 2026-11-29
 Final verified application head fe2146a6bf2e48e37027afdefcb4f097fb75cb71: user reported 21/21 frontend regression tests, ESLint zero errors/warnings, production build 1.26s, and RT-01–05 passed with no observations. Combined distinct verification checks: 130/130 (71 backend, 21 frontend, 6 concurrency, 7 live worker, 20 functional, 5 focused browser; not double-counting reruns). Final isolated database hydrogen_it_b81fc92479e880c6: 36 documents across 8 collections, exact marker verified. User explicitly approved deletion of only that database; drop succeeded and subsequent collection listing empty. Original test database independently rechecked after cleanup: 30 readings, 8 alerts, 12 evaluation states, 2 sessions, 1 device, 1 user, 1 water body (55 total), all collection counts unchanged from updated baseline; contents not compared. Earlier pre-test simulation origin remains probable user activity, not conclusive. No writes targeted original database in this closure. Verified branch comparison: feature head 28 commits ahead, 0 behind blob-development at 1d92b8d; fast-forward with no force succeeded; branches identical at tested fe2146a before this documentation-only update. Main was not targeted. Stage 4 complete; Stage 5 next. Remove merged temporary feature branch after local synchronization and verifying it has no unique commits; connector does not expose branch deletion. Preserve untracked reports. Local automatic Git maintenance remains disabled pending investigation of Windows file locks. Hardware, production deployment, higher-volume stress testing, and chart zoom/session history improvements remain deferred as documented. No additional application changes in this closure.
+
+### Administrative closure and next-stage handoff
+User synchronized local blob-development to f4b3141; git status showed only the two preserved untracked reports and git fsck --full completed with dangling objects but no missing/corrupt objects reported. User subsequently reported git branch -a containing only main and blob-development and their remote references, confirming local/remote feature branch cleanup. Recurring Windows directory deletion prompts (including docs and .git/objects directories) remain an unresolved file-lock issue; possible OneDrive involvement is unverified. Local gc.auto=0 and maintenance.auto=false were set temporarily; investigate safely before restoring, never manually delete Git objects. Stage 4 fully closed; next plan Stage 5.1 dashboard improvements on command. Chart zoom, overlapping categorical points and session-specific history are candidate Stage 5 scope, not yet implemented. Keep categorical states and actual timestamps; do not infer continuous water depth. Preserve original database baseline (55 documents) and use isolated marked test databases for writes. No new application or database changes in this handoff.
