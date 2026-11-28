@@ -106,8 +106,9 @@ function MetricCard({ parameter, reading, readings }) {
 }
 
 function formatChartTime(value) {
-  if (!Number.isFinite(value)) return '—'
-  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(value)
+  const timestamp = readingTimestamp(value)
+  if (!Number.isFinite(timestamp)) return '—'
+  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(timestamp)
 }
 
 function ParameterChart({ parameter, data }) {
