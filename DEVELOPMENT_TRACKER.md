@@ -44,8 +44,10 @@ Atlas Cluster0 / test: all seven collections present; counts readings 10, alerts
 
 ## Next actions
 1. Branch cleanup complete; direct MongoDB Atlas connection verified.
-2. Concurrency check passed; review and obtain exact-name approval before deleting isolated database hydrogen_it_57782bfdf151e3a2. Next prepare DB-04 simulation worker and remaining DB-01/05 application retrieval, legacy mapping and source isolation checks.
+2. Concurrency check passed; isolated database hydrogen_it_57782bfdf151e3a2 deleted after explicit exact-name approval, with original test database preserved (all seven collection counts unchanged). Next prepare DB-04 simulation worker and remaining DB-01/05 application retrieval, legacy mapping and source isolation checks.
 3. Complete DB-01–05 before proceeding to 4.7, or explicitly record any blocker and agreed deferral.
 4. Browser rendering and end-to-end website testing remain pending.
 
 Concurrency execution attempts: first blocked by malformed regex (fixed in 313b23c), second blocked by Atlas database name length (prefix shortened to hydrogen_it_). Neither reached test writes; third attempt passed all six live checks.
+
+Cleanup evidence (2026-11-29): user explicitly approved deletion of only hydrogen_it_57782bfdf151e3a2. Reverified 3 collections and 22 synthetic documents (11 readings, 3 alerts, 8 states), dropped that database, confirmed absence in Atlas database list and verified all 28 original application documents by collection count. No operations modifying test were performed. DB-03 complete; isolated concurrency cleanup complete. DB-04 and remaining DB-01/05 checks still pending.
