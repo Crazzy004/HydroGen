@@ -13,7 +13,7 @@ Keep main and blob-development. Use temporary branches for risky changes; verify
 - [x] 4.4 Low-water alerts.
 - [x] 4.5 Simulation.
 - [x] 4.6 Dashboard (automated checks passed; browser verification pending).
-- [ ] Database verification gate before 4.7 (see below).
+- [x] Database verification gate before 4.7 (DB-01–05 passed; final isolated DB disposal awaiting exact-name approval).
 - [ ] 4.7 Categorical alerts UI.
 - [ ] 4.8 Automated testing.
 - [ ] 4.9 Functional website testing.
@@ -31,11 +31,11 @@ Dashboard commit 39159fe: user-reported 65 backend tests, 4 frontend tests, succ
 ## Database gate (live verification in progress)
 | ID | Task | Acceptance criteria |
 | --- | --- | --- |
-| DB-01 | Reading persistence — partial | All three states stored and directly queried in isolated DB; application retrieval and legacy mapping live verification pending |
+| DB-01 | Reading persistence — passed | Actual ingestion, live retrieval controller, all three categorical states and missing/invalid legacy normalization verified |
 | DB-02 | Alert lifecycle — passed | First low creates, repeat updates, unknown preserves, normal resolves, later low opens new episode; verified through actual ingestion |
 | DB-03 | Concurrency and transactions — passed | Six simultaneous low submissions stored six readings, one active alert and four states; forced failure rolled back all writes; subsequent submission succeeded |
-| DB-04 | Simulation worker | actual worker persists sequence and drives alerts through shared ingestion |
-| DB-05 | Indexes and isolation — partial | Actual application and isolated DB unique indexes and exact partial filter passed; real/simulation/session/owner isolation and scoped cleanup pending |
+| DB-04 | Simulation worker — passed | Actual intermittent, low and recovery workers persisted expected sequences, completed sample counts and drove alert lifecycle |
+| DB-05 | Indexes and isolation — passed | Actual unique indexes, exact partial filter, real/simulation/session/owner isolation and application-scoped simulation deletion verified |
 
 Schema additions: Reading.waterLevel; Alert.observedState, categorical parameter/direction/reason; AlertEvaluationState.parameter supports waterLevel; SimulationSession.waterLevelMode. No migration currently identified; existing compound indexes cover categorical scope in code, but live critical index definitions and transaction support verified by concurrency check. Use a separate test database for writes, never the existing dataset. Do not share connection strings. Record actual evidence and any required migration/backup before closing each item.
 
@@ -53,3 +53,5 @@ Concurrency execution attempts: first blocked by malformed regex (fixed in 313b2
 Cleanup evidence (2026-11-29): user explicitly approved deletion of only hydrogen_it_57782bfdf151e3a2. Reverified 3 collections and 22 synthetic documents (11 readings, 3 alerts, 8 states), dropped that database, confirmed absence in Atlas database list and verified all 28 original application documents by collection count. No operations modifying test were performed. DB-03 complete; isolated concurrency cleanup complete. DB-04 and remaining DB-01/05 checks still pending.
 
 DB-04 / remaining DB-01 and DB-05 integration probe: server/scripts/checkSimulationWorker.js (e5a71d1). Uses fresh hydrogen_it_<hex> database, real simulation timers, three sessions across two synthetic owners, live reading and alert controller queries, legacy missing/invalid fixtures, and application-scoped deletion of one simulation session. Expected retained evidence: 14 readings, 5 alerts, 16 states, 2 sessions, 2 devices, 2 water bodies. Run locally from server with node --check scripts/checkSimulationWorker.js then node scripts/checkSimulationWorker.js. No writes to application test database; execution pending. Controller calls exercise database queries and ownership but not HTTP authentication middleware or browser rendering. Cleanup only after exact-name approval.
+
+Simulation integration evidence (2026-11-29): local run at 21ed1b2 passed all six checks. Independently queried hydrogen_it_ef5b30276aa9b50c: 14 readings (7 simulation, 6 real, 1 legacy), 5 waterLevel alerts (3 active, 2 resolved with water_level_normal), 16 evaluation states (2 per parameter per source), 2 completed sessions (low 3/3, recovery 4/4, no errors), 2 devices, 2 water bodies; total 41 documents. Intermittent session deleted through application service as asserted by test. Original test collection counts unchanged at 28; no writes directed there. DB-01–05 verification complete. HTTP authentication middleware, browser rendering, higher-volume stress and hardware remain later-stage work. Next: obtain exact-name approval before deleting hydrogen_it_ef5b30276aa9b50c, then proceed to Step 4.7; no new branch created for probes. Historical pending statements above describe earlier checkpoints and are superseded by this result.
