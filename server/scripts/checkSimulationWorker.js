@@ -40,21 +40,21 @@ async function real(f, waterLevel) {
   assert.equal(result.ok, true)
   return result.reading
 }
-async function start(f, mode, count) {
+async function start(f, mode, count, scenario = 'normal') {
   const result = await startSimulation({ userId: f.body.userId, waterBodyId: f.body._id,
-    scenario: 'normal', waterLevelMode: mode, intervalMs: 1000, sampleCount: count, seedValues: sensor })
+    scenario, waterLevelMode: mode, intervalMs: 1000, sampleCount: count, seedValues: sensor })
   assert.ok(result.session, result.message || 'Session not created')
   started.push(result.session._id)
   return result.session
 }
-async function completed(session, count) {
+async function completed(session, count, accepted = count) {
   const deadline = Date.now() + 90000
   while (Date.now() < deadline) {
     const current = await Session.findById(session._id).lean()
     assert.ok(current)
     if (current.status === 'completed') {
       assert.equal(current.samplesAttempted, count)
-      assert.equal(current.samplesGenerated, count)
+      assert.equal(current.samplesGenerated, accepted)
       assert.equal(current.lastError, null)
       assert.ok(current.stoppedAt)
       return current
@@ -119,6 +119,12 @@ async function run() {
   const second = await start(a, 'low', 3)
   const third = await start(b, 'recovery', 4)
   await Promise.all([completed(first, 4), completed(second, 3), completed(third, 4)])
+  const invalidSession = await start(a, 'low', 2, 'invalid')
+  await completed(invalidSession, 2, 0)
+  for (const model of [Reading, Alert, State]) assert.equal(await model.countDocuments({ simulationSessionId: invalidSession._id }), 0)
+  await deleteSimulation(await Session.findById(invalidSession._id))
+  assert.equal(await Session.countDocuments({ _id: invalidSession._id }), 0)
+  pass('Actual invalid worker: two rejected samples, completed, no generated records')
   await verifySession(first, ['low','unknown','low','normal'], 'resolved')
   pass('Actual intermittent worker: four samples, one resolved alert')
   await verifySession(second, ['low','low','low'], 'active')
