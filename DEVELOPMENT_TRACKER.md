@@ -44,6 +44,8 @@ Atlas Cluster0 / test: all seven collections present; counts readings 10, alerts
 
 ## Next actions
 1. Branch cleanup complete; direct MongoDB Atlas connection verified.
-2. Run the committed concurrency check locally from server: node scripts/checkDatabaseConcurrency.js. Uses existing local MONGODB_URI, reads exact index metadata from application database test, writes only to a random hydrogen_integration_test_<hex> database, and retains evidence. Do not change .env.
+2. Run the committed concurrency check locally from server: node scripts/checkDatabaseConcurrency.js. Uses existing local MONGODB_URI, reads exact index metadata from application database test, writes only to a random hydrogen_it_<hex> database, and retains evidence. Do not change .env.
 3. Complete DB-01–05 before proceeding to 4.7, or explicitly record any blocker and agreed deferral.
 4. Browser rendering and end-to-end website testing remain pending.
+
+Concurrency execution attempts: first blocked by malformed regex (fixed in 313b23c), second blocked by Atlas database name length (prefix shortened to hydrogen_it_). Neither reached test writes; live results pending.
