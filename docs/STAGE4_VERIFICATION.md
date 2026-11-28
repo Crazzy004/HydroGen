@@ -1,6 +1,6 @@
 # Stage 4 final verification
 
-Status: prepared; local execution and final merge pending. Run from the tested feature branch. Do not use the ordinary backend or existing application database for synthetic browser tests. Never paste secrets, .env contents, Google profile details, JWTs or device keys into reports.
+Status: completed on 2026-11-29; historical test procedure retained for reproduction. The tested feature branch has been removed after integration. For a future authorized rerun, use blob-development at the intended application revision (original tested revision fe2146a). Do not use the ordinary backend or existing application database for synthetic browser tests. Never paste secrets, .env contents, Google profile details, JWTs or device keys into reports.
 
 ## A. Automated checks (PowerShell)
 
@@ -10,7 +10,6 @@ From the repository root, stop any running HydroGen servers, then:
 git fetch origin
 git switch blob-development
 git pull --ff-only origin blob-development
-git switch --track origin/feature/stage4-completion
 git status --short
 git log -1 --oneline
 cd server
@@ -24,7 +23,7 @@ npm run lint
 npm run build
 ~~~
 
-If the feature branch already exists locally, use git switch feature/stage4-completion then git pull --ff-only origin feature/stage4-completion instead. Do not stage the two untracked report files. If any test fails, report it before starting browser tests. Expected: 71 server tests and 21 client tests (92 total); 7 live worker checks. Previous 6 concurrency checks passed on unchanged ingestion code. Lint output may expose existing baseline issues; report all findings. Record the generated isolated worker database name; leave it for independent review and exact-name cleanup approval.
+The former feature branch is no longer needed. Do not stage the two untracked report files. If any test fails, report it before starting browser tests. Expected: 71 server tests and 21 client tests (92 total); 7 live worker checks. Previous 6 concurrency checks passed on unchanged ingestion code. Lint output may expose existing baseline issues; report all findings. Record the generated isolated worker database name; leave it for independent review and exact-name cleanup approval.
 
 ## B. Isolated authenticated website setup
 
@@ -125,4 +124,26 @@ Stop test backend and frontend with Ctrl+C, close private browser, and remove th
 
 ## E. Closure gates
 
-4.7 implementation complete pending verification; 4.8 automated checks pending local execution; 4.9 functional tests pending; 4.10 final review prepared, integration and cleanup pending. No hardware wiring/polarity/calibration or production deployment included. Higher-volume stress testing remains Stage 8. 
+4.7–4.10 completed; all verification gates passed, approved test databases removed, tested application fast-forwarded into blob-development, temporary feature branch removed locally and remotely. No hardware wiring/polarity/calibration or production deployment included. Higher-volume stress testing remains Stage 8. 
+
+## F. Final acceptance results (2026-11-29)
+
+| Gate | Result |
+| --- | --- |
+| Backend automated | 71/71 |
+| Frontend automated | 21/21 |
+| Live concurrency / rollback | 6/6 |
+| Live worker regression | 7/7 |
+| FT-01–20 | 20/20 |
+| RT-01–05 (post-lint correction) | 5/5 |
+| Total distinct checks | 130/130 |
+| ESLint | 0 errors, 0 warnings |
+| Production build | Passed, 1.26 s |
+
+FT-12 and FT-14 were repeated after earlier sessions were removed; both passed and retained scope was independently checked. FT-11 intentionally completes at 0/2 accepted with no readings or alerts. FT-15 initial 401 was a mistyped device ID; corrected without credential changes. Chart clustering reflected actual timestamps; usability improvement deferred to Stage 5.
+
+Final focused regression (RT): legacy history, relative ranges, valid/reversed custom range, automatic simulation refresh without browser reload, and source/body isolation all passed. Lint fix 75349bf calculates relative date bounds when issuing each history request. Tested application head fe2146a; integrated without force; closure tracker commit f4b3141. Subsequent documentation-only edits do not change tested application files. User confirmed permanent branches only.
+
+All five temporary databases created for Stage 4 were deleted only after exact-name approval and independent evidence verification: hydrogen_it_57782bfdf151e3a2 (22 records), hydrogen_it_ef5b30276aa9b50c (41), hydrogen_it_68020efdd918abf6 (41), hydrogen_it_8ac77de6bd802476 (68), hydrogen_it_b81fc92479e880c6 (36). Original test baseline now 55 records across 7 collections, unchanged by final cleanup. Earlier activity increased the baseline from 28; two pre-browser simulation sessions are probably user initiated, origin unconfirmed. No claim of unchanged individual contents or entire-period counts. See DEVELOPMENT_TRACKER.md for exact counts and evidence history.
+
+For future synthetic tests, retain test sessions until all dependent checks finish. Save the one-time synthetic key locally and do not paste it in chat or docs. On port conflict, stop the existing backend rather than running two instances. Use separate marked database and private browser; obtain exact-name approval before deletion.
