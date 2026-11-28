@@ -11,7 +11,7 @@ const State = require('../models/AlertEvaluationState')
 const { ingestTelemetry } = require('../services/telemetryIngestion')
 
 const uri = process.env.MONGODB_URI
-const dbName = 'hydrogen_integration_test_' + randomBytes(8).toString('hex')
+const dbName = 'hydrogen_it_' + randomBytes(8).toString('hex')
 const models = [Reading, Alert, State]
 const id = () => new mongoose.Types.ObjectId()
 const fresh = () => ({ _id: id(), userId: id(), monitoringLimits: {}, monitoringLimitsVersion: 0 })
