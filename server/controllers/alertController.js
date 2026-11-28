@@ -2,7 +2,7 @@ const mongoose = require('mongoose')
 const Alert = require('../models/Alert')
 const WaterBody = require('../models/WaterBody')
 
-const PARAMETERS = ['temperature', 'pH', 'tds']
+const PARAMETERS = ['temperature', 'pH', 'tds', 'waterLevel']
 const STATUSES = ['active', 'resolved']
 const SOURCES = ['real', 'simulation']
 
@@ -53,8 +53,10 @@ async function getAlerts(req, res) {
 
     const normalized = alerts.map((alert) => ({
       ...alert,
-      observedValue: alert.observedValue ?? alert.value,
-      thresholdSnapshot: alert.thresholdSnapshot || { min: null, max: alert.threshold ?? null },
+      ...(alert.parameter === 'waterLevel' ? {} : {
+        observedValue: alert.observedValue ?? alert.value,
+        thresholdSnapshot: alert.thresholdSnapshot || { min: null, max: alert.threshold ?? null }
+      }),
       violationDirection: alert.violationDirection || 'unknown',
       triggeredAt: alert.triggeredAt || alert.createdAt,
       lastObservedAt: alert.lastObservedAt || alert.updatedAt || alert.createdAt,
